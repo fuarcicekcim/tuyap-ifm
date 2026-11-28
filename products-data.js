@@ -1,6 +1,6 @@
 window.FUAR_CATALOG = {
   "schema": 1,
-  "revision": "catalog-2026-11-26-kampanya-yil-sonu",
+  "revision": "catalog-2026-11-29-orkide-ortanca-aranjmani",
   "categories": [
     {
       "id": "plants",
@@ -1051,9 +1051,28 @@ window.FUAR_CATALOG = {
         "startsOn": "2026-11-26",
         "endsOn": "2026-12-31"
       }
+    },
+    {
+      "id": "beyaz-orkide-lilyum-pembe-ortanca",
+      "name": "Beyaz Orkide, Lilyum ve Pembe Ortanca",
+      "category": "arrangements",
+      "price": 7500,
+      "image": "assets/products/beyaz-orkide-lilyum-pembe-ortanca.webp",
+      "alt": "Fuar standında siyah vazoda beyaz orkide, beyaz lilyum, pembe ortanca, gül ve antoryum aranjmanı; şeritte gönderen firma adı",
+      "label": "ORKİDE ARANJMANI",
+      "badge": "",
+      "active": true,
+      "sharePage": "urunler/beyaz-orkide-lilyum-pembe-ortanca.html",
+      "cover": false,
+      "discount": {
+        "price": 6375,
+        "previousPrice": 7500,
+        "startsOn": "2026-11-26",
+        "endsOn": "2026-12-31"
+      }
     }
   ],
-  "updatedAt": "2026-11-25T23:26:02.158Z",
+  "updatedAt": "2026-11-28T22:50:54.000Z",
   "cartDiscount": {
     "startsOn": "2026-11-26",
     "endsOn": "2026-12-31"
