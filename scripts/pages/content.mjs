@@ -60,6 +60,9 @@ export function tuyap(catalog, fairData) {
     ['TÜYAP teslimatı için ayrıca ücret ödüyor muyum?', `Hayır. TÜYAP’a standa teslimat ürün fiyatına dahildir.`],
     ['Fuar boyunca çiçekler solarsa ne oluyor?', 'Fuar süresince solan çiçekleri değiştiriyoruz. WhatsApp hattından yazmanız yeterli.'],
     ['TÜYAP yakınındaki otellere de gönderiyor musunuz?', 'Evet. Fuar katılımcılarının konakladığı otellere karşılama çiçeği ve orkide gönderebiliyoruz; otel adı ve misafir adını yazın.'],
+    ['TÜYAP’taki hangi fuarlara çiçek gönderiyorsunuz?', 'TÜYAP Fuar ve Kongre Merkezi’nde düzenlenen fuarlardaki standlara teslimat yapıyoruz. Yaklaşan fuarları bu sayfadaki listede ve fuar takvimimizde görebilirsiniz.'],
+    ['TÜYAP için gece veya hafta sonu sipariş verebilir miyim?', 'Evet. Sipariş hattımız 7/24 açıktır; WhatsApp’tan veya sitedeki sipariş çekmecesinden her saatte yazabilirsiniz.'],
+    ['Şeride firma logosu basılabilir mi?', 'Evet. Şeride firma logonuzu bastırabilir, yazıyı Türkçe, İngilizce veya iki dilli hazırlatabilirsiniz.'],
   ];
   const venueFairs = fairData.fairs.filter((f) => f.venue === 'tuyap' || f.venue === 'both');
   const next = venueFairs.find((f) => f.start > fairData.today);
@@ -73,7 +76,7 @@ export function tuyap(catalog, fairData) {
     crumbs: [['Ana sayfa', '/'], ['TÜYAP fuar çiçekçisi', TUYAP.page]],
     hero: {
       eyebrow: 'TÜYAP çiçekçi · Büyükçekmece',
-      title: 'TÜYAP Fuarına <em>çiçek gönderin.</em>',
+      title: 'TÜYAP çiçekçi: standınıza <em>çiçek gönderin.</em>',
       lead: `Orkide, açılış çelengi veya saksı bitkisini seçin. Stok ve fuar girişi uygunsa sipariş onayından itibaren ${M} dakikada standa teslim ediyoruz.`,
       catalogAnchor,
       whatsappText: 'Merhaba, TÜYAP’ta bir standa çiçek göndermek istiyorum. Fuar adı, salon ve stant bilgilerini paylaşacağım.',
@@ -93,6 +96,9 @@ export function tuyap(catalog, fairData) {
         <p>TÜYAP’ta aynı günlerde birden fazla fuar ve onlarca salon olabilir. Siparişin doğru standa, doğru saatte ulaşması için bize dört bilgi yeter:</p>
         <ol><li><strong>Fuar adı</strong> — takvimde veya davetiyenizde yazan etkinliğin adı.</li><li><strong>Salon ve stant numarası</strong> — davetiyede veya katılımcı bilgilerinde yazar.</li><li><strong>Teslim alacak firma ve telefon</strong> — stantta ürünü teslim alacak kişi.</li><li><strong>Şerit yazısı</strong> — firma adınız ve kısa bir mesaj.</li></ol>
         <p>Bu bilgileri sipariş çekmecesine yazdığınızda, özetiniz WhatsApp’a düzenli bir mesaj olarak düşer; stok, saat ve ödemeyi aynı yazışmada netleştiririz.</p>` },
+      { title: 'TÜYAP Fuar ve Kongre Merkezi’nde standa teslim', html: `
+        <p>${esc(TUYAP.name)}, Büyükçekmece’de Cumhuriyet Mahallesi, Eski Hadımköy Yolu Caddesi No:9/1 adresindedir. TÜYAP çiçekçisi olarak siparişinizi fuar kapısında bırakmıyoruz: ürünü yazdığınız salon ve stant numarasına getirip teslim alacak kişiye veriyor, standdaki fotoğrafını WhatsApp’tan gönderiyoruz.</p>
+        <p>Esenyurt’tan çalıştığımız için TÜYAP’a yol süremiz yaklaşık 5 dakikadır; teslimat süresi sipariş onayından itibaren ${M} dakikadır. Aynı günlerde birden fazla fuar düzenlendiğinde siparişe fuar adını da yazmanız teslimatı hızlandırır.</p>` },
       { title: 'Ne zaman teslim edelim?', html: `
         <p><strong>Kurulum günü:</strong> Fuar açılışından önceki gün; çelenk ve büyük aranjmanlar standa yerleşmiş olur.</p>
         <p><strong>Açılış sabahı:</strong> İlk ziyaretçiler gelmeden önce; şeritli orkideler için en uygun an.</p>
@@ -166,6 +172,8 @@ export function fuarCicekcisi(catalog, fairData) {
     ['Gece veya hafta sonu sipariş verebilir miyim?', 'Evet. Sipariş hattımız 7/24 açıktır; WhatsApp’tan veya sitedeki sipariş çekmecesinden her saatte yazabilirsiniz.'],
     ['Hangi ödeme yöntemlerini kabul ediyorsunuz?', 'Havale/EFT, kredi kartı ve teslimatta nakit. Sitede online ödeme alınmaz; ödeme WhatsApp’ta netleşir.'],
     ['Fuar dışında lansman veya etkinlik süslemesi yapıyor musunuz?', 'Evet. Fuar içi lansman, kokteyl ve sahne çiçeklendirmesi için WhatsApp’tan veya kurumsal teklif formundan bilgi isteyebilirsiniz.'],
+    ['Hangi fuar merkezlerine hizmet veriyorsunuz?', `İstanbul’daki ${TUYAP.name} (${TUYAP.district}) ve ${IFM.name} (${IFM.district}) standlarına teslimat yapıyoruz. Her ikisinde de standa teslimat fiyata dahildir.`],
+    ['Fuar çiçeğini ne zaman sipariş etmeliyim?', `Açılış çelengi ve büyük aranjmanlar için kurulum günü veya açılış sabahı teslimatı öneririz; bu yüzden siparişi bir gün önceden vermek en rahatıdır. Fuar sırasında verilen siparişleri onaydan itibaren ${M} dakikada standa ulaştırırız.`],
   ];
   return landing({
     path,
@@ -174,7 +182,7 @@ export function fuarCicekcisi(catalog, fairData) {
     crumbs: [['Ana sayfa', '/'], ['Fuar çiçekçisi', path]],
     hero: {
       eyebrow: 'Fuar çiçekçi · İstanbul',
-      title: 'Fuar standlarına uzman, <em>size en yakın çiçekçi.</em>',
+      title: 'Fuar çiçekçi: standlara uzman, <em>size en yakın.</em>',
       lead: `Yalnızca fuar ve kurumsal etkinlikler için çalışıyoruz. Esenyurt’tan TÜYAP’a yaklaşık 5 dakikada, İFM’deki standlara ise sipariş onayından itibaren ${M} dakikada ulaşıyoruz.`,
     },
     factsList: [
@@ -187,6 +195,12 @@ export function fuarCicekcisi(catalog, fairData) {
       { title: '“En yakın fuar çiçekçisi” ararken neye bakmalı?', html: `
         <p>Fuar sabahı yetişmesi gereken bir çelenk ya da iş ortağınızın standına gidecek bir orkide için yakınlık tek başına yetmez. Asıl önemli olan üç şeydir: <strong>standa teslim</strong> (fuar kapısına değil, salon ve stant numarasına), <strong>teyitli süre</strong> ve <strong>teslimatın kanıtı</strong>.</p>
         <p>Biz siparişi WhatsApp’ta yazılı onaylıyor, ${M} dakikalık süreyi onaydan itibaren başlatıyor ve teslimattan sonra ürünün standdaki fotoğrafını gönderiyoruz.</p>` },
+      { title: 'Fuar çiçekçisinden neler sipariş edilir?', html: `
+        <ul><li><a href="/kategori/acilis-fuar-celengi.html">Açılış ve fuar çelengi</a>: stant girişinde açılış ve tebrik için.</li><li><a href="/kategori/vip-orkide.html">VIP orkide</a>: karşılama bankosu ve iş ortağı tebriki için.</li><li><a href="/kategori/stant-aranjmani.html">Stant aranjmanı</a>: toplantı masaları ve vitrin için.</li><li><a href="/kategori/saksi-bitkisi.html">Saksı bitkisi</a>: stant yeşillendirme için; fuar süresince kiralanabilir.</li><li><a href="/kategori/ferforje-aranjman.html">Ferforje aranjman</a>: ayaklı, gösterişli tebrik için.</li></ul>
+        <p>Birkaç ürünü bir arada isteyenler için <a href="/fuar-paketleri.html">hazır fuar paketleri</a>, çok sayıda stant ve gün için <a href="/teklif.html">kurumsal teklif</a> formu var.</p>` },
+      { title: 'Fuar çiçeği siparişi nasıl verilir?', html: `
+        <ol><li><strong>Ürünü seçin</strong>: kategori sayfalarından veya bu sayfadaki önerilerden.</li><li><strong>Fuar, salon ve stant bilgisini yazın</strong>: teslim alacak firma, telefon ve şerit yazısıyla birlikte.</li><li><strong>WhatsApp’ta onaylayın</strong>: stok, teslim saati ve ödeme aynı yazışmada netleşir.</li><li><strong>Standa teslim ve fotoğraf</strong>: onaydan itibaren ${M} dakikada standdayız; teslim fotoğrafını WhatsApp’tan gönderiyoruz.</li></ol>
+        <p>Adım adım ayrıntılar için <a href="/teslimat-sureci.html">teslimat süreci</a> sayfamıza bakın.</p>` },
       { title: 'TÜYAP ve İFM’de hizmet', html: `
         <p><a href="${TUYAP.page}">TÜYAP fuar çiçekçisi</a> sayfamızda Büyükçekmece’deki fuarlar için teslimat ayrıntılarını, <a href="${IFM.page}">İFM fuar çiçekçisi</a> sayfamızda Yeşilköy’deki İstanbul Fuar Merkezi için bilgileri bulabilirsiniz. Her iki fuar merkezinde de standa teslimat fiyata dahildir.</p>` },
       { title: 'Fuar boyunca yanınızdayız', html: `

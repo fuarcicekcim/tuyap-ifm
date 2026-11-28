@@ -222,7 +222,7 @@ function faq() {
     <div class="section-head">
       <p class="eyebrow">Sık sorulan sorular</p>
       <h2 id="sss-baslik" data-split>Sipariş vermeden <em>önce.</em></h2>
-      <p class="section-head__lead">Cevabını bulamadığınız bir soru mu var? WhatsApp’tan yazın, hemen yanıtlayalım.</p>
+      <p class="section-head__lead">Cevabını bulamadığınız bir soru mu var? WhatsApp’tan yazın, hemen yanıtlayalım. Fuar merkezine göre ayrıntılar: <a href="${VENUES[0].page}">TÜYAP çiçekçi</a>, <a href="${VENUES[1].page}">İFM çiçekçi</a> ve <a href="/fuar-cicekcisi.html">fuar çiçekçi</a> sayfalarımızda.</p>
       <a class="btn btn--wa" href="${waLink('Merhaba, fuar çiçeği siparişi hakkında bir sorum var.')}" target="_blank" rel="noopener" data-track="whatsapp_click" data-track-location="faq">${icon('message-circle')}Soru Sorun</a>
     </div>
     <div class="faq__list">
