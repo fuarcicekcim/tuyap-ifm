@@ -1,6 +1,6 @@
 window.FUAR_CATALOG = {
   "schema": 1,
-  "revision": "catalog-2026-11-29-orkide-ortanca-aranjmani",
+  "revision": "catalog-2026-11-29-orkide-ortanca-aranjmani-canli-20261129-0259",
   "categories": [
     {
       "id": "plants",
@@ -94,7 +94,7 @@ window.FUAR_CATALOG = {
       "id": "yucca-iki-govde",
       "name": "İki Gövdeli Yucca",
       "category": "plants",
-      "price": 4550,
+      "price": 4500,
       "image": "assets/products/yucca-iki-govde.webp",
       "alt": "İki Gövdeli Yucca — hediye paketli saksı bitkisi, Fuar Çiçekçim",
       "label": "SAKSI BİTKİSİ",
@@ -104,8 +104,8 @@ window.FUAR_CATALOG = {
       "sharePage": "urunler/yucca-iki-govde.html",
       "cover": false,
       "discount": {
-        "price": 3867.5,
-        "previousPrice": 4550,
+        "price": 3825,
+        "previousPrice": 4500,
         "startsOn": "2026-11-26",
         "endsOn": "2026-12-31"
       }
@@ -1072,7 +1072,7 @@ window.FUAR_CATALOG = {
       }
     }
   ],
-  "updatedAt": "2026-11-28T22:50:54.000Z",
+  "updatedAt": "2026-11-28T23:59:27.007Z",
   "cartDiscount": {
     "startsOn": "2026-11-26",
     "endsOn": "2026-12-31"
