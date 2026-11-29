@@ -124,6 +124,7 @@ function products(catalog) {
       <div class="filters" role="tablist" aria-label="Kategoriye göre filtrele">
         ${tabs.map(([id, name], i) => `<button class="filters__tab" type="button" role="tab" aria-selected="${i === 0}" data-filter="${id}">${esc(name)}</button>`).join('')}
       </div>
+      <a class="strip__link" href="/fuar-cicekcisi.html">Fuar çiçeği seçimi ve sipariş rehberi ${icon('arrow-up-right')}</a>
     </div>
     <div class="grid" data-grid>
       ${stockLast(homeProductOrder(catalog.products)).map(card).join('')}
