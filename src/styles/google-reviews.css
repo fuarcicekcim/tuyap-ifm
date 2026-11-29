@@ -1,0 +1,33 @@
+/* Google yorumları bandı (scripts/lib/blocks.mjs → googleReviews): ana sayfada güven şeridinin altında,
+   fuar çiçekçisi sayfasında özet bilgilerin altında. Puan ve bağlantı tek satırda; telefonda bağlantı alta iner. */
+.greviews { background: var(--paper); border-bottom: 1px solid var(--line); }
+.greviews__inner {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+  gap: .9rem 1.1rem; padding-block: 1.1rem;
+}
+.greviews__score {
+  display: grid; justify-items: center; gap: .2rem; margin: 0; padding: .55rem .85rem;
+  border: 1px solid rgba(197, 160, 89, .45); border-radius: 12px; background: var(--cream);
+}
+.greviews__num { font-family: var(--font-display); font-size: 2rem; font-weight: 600; line-height: 1; color: var(--forest); }
+.greviews__stars { font-size: .9rem; letter-spacing: .1em; line-height: 1; color: var(--gold); }
+.greviews__title {
+  margin: 0; font-family: 'Playfair Display', var(--font-display); font-size: clamp(1.2rem, 1.05rem + .6vw, 1.55rem);
+  font-weight: 500; letter-spacing: -.01em; line-height: 1.15; color: var(--forest); text-wrap: balance;
+}
+.greviews__lead { margin: .3rem 0 0; font-size: .86rem; line-height: 1.45; color: var(--muted); }
+.greviews__link {
+  grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: .45rem;
+  min-height: 44px; padding: 0 1.15rem; border: 1px solid var(--forest); border-radius: 999px;
+  color: var(--forest); font-size: .88rem; font-weight: 600; text-decoration: none;
+  transition: background .25s var(--ease), color .25s var(--ease);
+}
+.greviews__link .icon { width: 16px; height: 16px; }
+.greviews__link:focus-visible { outline: 2px solid var(--forest); outline-offset: 3px; }
+@media (hover: hover) { .greviews__link:hover { background: var(--forest); color: var(--cream); } }
+@media (min-width: 768px) {
+  .greviews__inner { grid-template-columns: auto minmax(0, 1fr) auto; gap: 1.5rem; padding-block: 1.25rem; }
+  .greviews__link { grid-column: auto; justify-self: end; }
+}
+/* Ana sayfada ürün listesi bandın hemen ardından gelir: güven şeridinden sonraki dar üst boşluk korunur. */
+.greviews + .section { padding-top: clamp(1.75rem, 1.2rem + 1.4vw, 2.5rem); }

@@ -130,8 +130,11 @@ function write(rel, html) {
 
 const toUrl = (rel) => `${SITE.url}/${rel.replace(/index\.html$/, '')}`;
 
+// 404 ve /yorum/ (Google yorum ekranına yönlendiren, noindex bağlantı) site haritasına girmez.
+const NOT_IN_SITEMAP = new Set(['404.html', 'yorum/index.html']);
+
 function sitemap(rels) {
-  const urls = rels.filter((r) => r !== '404.html').sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
+  const urls = rels.filter((r) => !NOT_IN_SITEMAP.has(r)).sort((a, b) => a.split('/').length - b.split('/').length || a.localeCompare(b));
   return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((r) => `  <url><loc>${toUrl(r)}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}

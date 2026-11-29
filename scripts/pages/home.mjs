@@ -5,6 +5,7 @@ import { graph, businessNode, faqNode } from '../lib/seo.mjs';
 import { page, waLink } from '../lib/layout.mjs';
 import { CATEGORIES, stockLast } from '../lib/catalog.mjs';
 import { homeProductOrder } from '../lib/catalog-release.mjs';
+import { googleReviews } from '../lib/blocks.mjs';
 
 // Hero sahneleri: tam ekran, sırayla değişen stant görselleri. İlk sahne LCP görselidir.
 const SCENES = [
@@ -249,7 +250,7 @@ export function home(catalog) {
     preload: `<link rel="preload" as="image" href="/assets/hero/tuyap-orkide-768.webp" imagesrcset="/assets/hero/tuyap-orkide-768.webp 768w, /assets/hero/tuyap-orkide.webp 1536w" imagesizes="100vw" fetchpriority="high">`,
     jsonld: schema(),
     body: hero()
-      + trust() + products(catalog)
+      + trust() + googleReviews('home') + products(catalog)
       + `<div class="home-fair" data-fair-until="${FAIR_DAYS.days.at(-1)}"><div class="wrap">${nextFair('fuar-baslik')}</div></div>`
       + clients() + corporate() + steps() + faq(),
   });

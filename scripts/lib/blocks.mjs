@@ -1,4 +1,4 @@
-import { DELIVERY, PRICING, CONTACT } from '../../src/config/site-settings.js';
+import { DELIVERY, PRICING, CONTACT, GOOGLE_REVIEWS, SITE } from '../../src/config/site-settings.js';
 import { esc, icon, trRange } from './html.mjs';
 import { renderDiscountRibbon, renderProductPrice } from './price-markup.mjs';
 import { waLink } from './layout.mjs';
@@ -128,3 +128,23 @@ export const ctaBand = (title = 'Fuarınız yaklaşıyor mu? <em>Çiçekleri bug
     </div>
   </div>
 </section>`;
+
+// Google yorumları bandı: puan GOOGLE_REVIEWS'tan gelir, yorum metni veya sayısı siteye kopyalanmaz.
+// Bağlantı Google Haritalar'da işletme kaydını açar (puan ve "Yorumlar" sekmesi orada).
+export function googleReviews(location) {
+  const href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.name)}&query_place_id=${encodeURIComponent(CONTACT.mapsPlaceId)}`;
+  const rating = GOOGLE_REVIEWS.rating || '';
+  const stars = Math.round(Number.parseFloat(rating.replace(',', '.')));
+  const id = `google-yorumlar-${location}`;
+  return `
+<section class="greviews" aria-labelledby="${id}">
+  <div class="wrap greviews__inner">
+    ${rating ? `<p class="greviews__score"><span class="greviews__num">${esc(rating)}</span><span class="greviews__stars" aria-hidden="true">${'★'.repeat(stars)}</span><span class="sr-only"> / 5 puan</span></p>` : ''}
+    <div class="greviews__text">
+      <h2 class="greviews__title" id="${id}">${esc(SITE.name)} müşteri yorumları</h2>
+      <p class="greviews__lead">${rating ? `Google İşletme Profilimizde 5 üzerinden ${esc(rating)} puan. ` : ''}Müşterilerimizin yorumlarını Google’da okuyabilirsiniz.</p>
+    </div>
+    <a class="greviews__link" href="${esc(href)}" target="_blank" rel="noopener" data-track="reviews_click" data-track-location="${esc(location)}">Yorumları Google’da okuyun${icon('arrow-up-right')}</a>
+  </div>
+</section>`;
+}

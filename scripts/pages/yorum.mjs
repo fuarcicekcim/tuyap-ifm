@@ -16,6 +16,8 @@ export function yorum() {
   <meta name="theme-color" content="#173628">
   <title>${esc(title)}</title>
   <meta name="description" content="${esc(description)}">
+  <!-- Müşterilere gönderilen yönlendirme bağlantısı: arama sonuçlarında ve site haritasında yer almaz. -->
+  <meta name="robots" content="noindex">
   <link rel="canonical" href="${esc(pageUrl)}">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="${esc(SITE.locale)}">

@@ -41,6 +41,13 @@ export const CONTACT = {
   mapsPlaceId: 'ChIJ95GYuxdftRQRGT7ISJzeroI',
 };
 
+// Google İşletme Profili puanı: Google Haritalar'da 30 Kasım 2026'da 5,0 görüldü. Puan değişirse buradan güncelleyin;
+// boş bırakılırsa sitede puan yazılmaz, yalnızca Google'daki yorumlara giden bağlantı kalır.
+// Yorum sayısı yazılmaz: Google'ın filtreleriyle sık değişiyor (29–30 Kasım'da 141 → 101 → 88).
+export const GOOGLE_REVIEWS = {
+  rating: '5,0',
+};
+
 export const DELIVERY = {
   minutes: 60,
   promise: '60 dakikada standa teslim',

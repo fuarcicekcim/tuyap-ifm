@@ -2,7 +2,7 @@ import { SITE, CONTACT, DELIVERY, PRICING, VENUES } from '../../src/config/site-
 import { esc, icon, trRange } from '../lib/html.mjs';
 import { page, waLink } from '../lib/layout.mjs';
 import { graph, businessNode, breadcrumbNode, faqNode, abs } from '../lib/seo.mjs';
-import { pageHero, facts, prose, orderAside, productStrip, faqBlock, fairList, ctaBand } from '../lib/blocks.mjs';
+import { pageHero, facts, prose, orderAside, productStrip, faqBlock, fairList, ctaBand, googleReviews } from '../lib/blocks.mjs';
 import { CATEGORIES, categoryDisplayOrder } from '../lib/catalog.mjs';
 
 const TUYAP = VENUES.find((v) => v.id === 'tuyap');
@@ -39,7 +39,7 @@ export function avrasyaPicks(catalog, pattern = AVRASYA_PATTERN) {
 
 const webPage = (path, name, description) => ({ '@type': 'WebPage', '@id': abs(path), url: abs(path), name, description, inLanguage: 'tr-TR', isPartOf: { '@id': `${SITE.url}/#site` }, about: { '@id': `${SITE.url}/#isletme` } });
 
-function landing({ path, title, description, crumbs, hero, factsList, sections, aside, featured, strip, fairs, faq, cta, drawerDefaults, service }) {
+function landing({ path, title, description, crumbs, hero, factsList, reviews, sections, aside, featured, strip, fairs, faq, cta, drawerDefaults, service }) {
   const pageNode = webPage(path, title, description);
   const serviceNode = service && {
     '@type': 'Service',
@@ -54,7 +54,7 @@ function landing({ path, title, description, crumbs, hero, factsList, sections, 
   return page({
     path, title, description, drawerDefaults,
     jsonld: graph(businessNode(), pageNode, breadcrumbNode(crumbs), serviceNode, faq && faqNode(faq)),
-    body: pageHero({ ...hero, crumbs }) + (factsList ? facts(factsList) : '') + (featured || '') + prose(sections, aside ?? orderAside()) + (strip || '') + (fairs || '') + (faq ? faqBlock(faq) : '') + ctaBand(cta),
+    body: pageHero({ ...hero, crumbs }) + (factsList ? facts(factsList) : '') + (reviews ? googleReviews(reviews) : '') + (featured || '') + prose(sections, aside ?? orderAside()) + (strip || '') + (fairs || '') + (faq ? faqBlock(faq) : '') + ctaBand(cta),
   });
 }
 
@@ -208,6 +208,8 @@ export function fuarCicekcisi(catalog, fairData) {
     title: 'Fuar Çiçekçi | İstanbul’da En Yakın Fuar Çiçekçisi – Fuar Çiçekçim',
     description: `İstanbul’da fuar çiçekçisi: Esenyurt’tan TÜYAP’a 5 dakika, İFM’ye standa teslimat. Açılış çelengi, VIP orkide, stant aranjmanı; ${DELIVERY.promise}, 7/24 WhatsApp.`,
     service: { name: 'TÜYAP ve İFM fuar standlarına çiçek teslimatı', venues: [TUYAP, IFM] },
+    // "fuar çiçekçim yorumlar" aramasında bu sayfa da gösteriliyor (Search Console, Kasım 2026).
+    reviews: 'fuar-cicekcisi',
     crumbs: [['Ana sayfa', '/'], ['Fuar çiçekçisi', FAIR_FLORIST_PATH]],
     hero: {
       eyebrow: 'Fuar çiçekçi · İstanbul',
