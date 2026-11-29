@@ -114,7 +114,8 @@ export const ANALYTICS = {
     // Siparişler Ads'e GA4'ten aktarılır (Ads eylemi "Web Sitesi Sipariş Talebi" = GA4 olayı order_submit).
     // Burada etiket yazılırsa her sipariş iki kez sayılır; boş bırakın.
     order_submit: '',
-    // WhatsApp ve telefon tıklaması için Ads'te henüz eylem yok; oluşturulunca etiketi buraya yazın.
+    // 29 Kasım 2026: WhatsApp ve telefon tıklaması da Ads'e GA4'ten aktarılır
+    // ("WhatsApp tıklaması (site)", "Telefon tıklaması (site)"; ikincil). Çift sayım olmasın diye boş bırakın.
     whatsapp_click: '',
     phone_click: '',
     corporate_quote_submit: '1wijCLjzkLwdEN7ArJpF', // Ads eylemi "Fiyat teklifi isteyin" (web sitesi etiketi)
