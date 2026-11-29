@@ -144,15 +144,16 @@ export function ifm(catalog, fairData) {
   const venueFairs = fairData.fairs.filter((f) => f.venue === 'ifm' || f.venue === 'both');
   return landing({
     path: IFM.page,
-    title: 'İFM Fuar Çiçekçisi | İstanbul Fuar Merkezi’ne Çiçek – Fuar Çiçekçim',
-    description: 'Yeşilköy’deki İstanbul Fuar Merkezi’nde standa orkide, çelenk ve aranjman teslimatı. İki dilli şerit, çoklu stant siparişi ve kurumsal e-Fatura.',
+    // "İFM Çiçekçi" Google Ads'te "ifm çiçekçi" aramasının birebir karşılığıdır (Kalite Puanı, 29 Kasım 2026).
+    title: 'İFM Çiçekçi | İstanbul Fuar Merkezi’ne Çiçek Gönder – Fuar Çiçekçim',
+    description: 'İFM çiçekçi: Yeşilköy’deki İstanbul Fuar Merkezi’nde standa orkide, çelenk ve aranjman teslimatı. İki dilli şerit, çoklu stant siparişi ve kurumsal e-Fatura.',
     service: { name: 'İstanbul Fuar Merkezi’nde standa çiçek teslimatı', venues: [IFM] },
     drawerDefaults: { venue: IFM.id },
     crumbs: [['Ana sayfa', '/'], ['İFM fuar çiçekçisi', IFM.page]],
     hero: {
       eyebrow: 'İFM çiçekçi · Yeşilköy',
-      title: 'İFM fuar çiçekçisi: <em>İstanbul Fuar Merkezi’nde standa teslim.</em>',
-      lead: `Yeşilköy’deki İFM’de şeritli orkide, açılış çelengi ve aranjmanı salon ve stant kodunuza teslim ediyoruz. ${FAST_STAND_DELIVERY} Uluslararası katılımcılar için İngilizce veya iki dilli şerit hazırlıyoruz.`,
+      title: 'İFM çiçekçi: <em>İstanbul Fuar Merkezi’nde standa teslim.</em>',
+      lead: `İFM çiçekçiniz olarak Yeşilköy’deki İstanbul Fuar Merkezi’nde şeritli orkide, açılış çelengi ve aranjmanı salon ve stant kodunuza teslim ediyoruz. ${FAST_STAND_DELIVERY} Uluslararası katılımcılar için İngilizce veya iki dilli şerit hazırlıyoruz.`,
       whatsappText: 'Merhaba, İstanbul Fuar Merkezi’nde (İFM) bir standa çiçek göndermek istiyorum. Fuar adı, salon ve stant kodunu paylaşacağım.',
       image: '/assets/hero/ifm-ferforje',
       imageAlt: 'İstanbul Fuar Merkezi’nde bir standın önünde beyaz çiçekli ayaklı ferforje aranjman',
@@ -166,7 +167,7 @@ export function ifm(catalog, fairData) {
     sections: [
       { title: 'İFM’ye çiçek göndermenin kolay yolu', html: `
         <p>İstanbul Fuar Merkezi, Yeşilköy’de çok salonlu bir fuar alanıdır; aynı anda birden fazla uluslararası fuar düzenlenebilir. Siparişin doğru standa ulaşması için <strong>fuar adı, salon ve stant kodu</strong>, <strong>teslim alacak firma</strong> ve <strong>telefon</strong> bilgisini paylaşmanız yeterli.</p>
-        <p>Ürün hazırlandığında ve standa yerleştirildiğinde fotoğrafını WhatsApp’tan gönderiyoruz; böylece teslimatı uzaktan da takip edebilirsiniz.</p>` },
+        <p>İFM çiçekçisi olarak siparişinizi fuar kapısında bırakmıyoruz: ürünü yazdığınız salon ve stant koduna getirip teslim alacak kişiye veriyoruz. Ürün standa yerleştirildiğinde fotoğrafını WhatsApp’tan gönderiyoruz; böylece teslimatı uzaktan da takip edebilirsiniz.</p>` },
       { title: 'Uluslararası fuarlar için şerit ve kart', html: `
         <p>Yurt dışından gelen iş ortaklarınız için şerit yazısını İngilizce (“Wishing you a successful fair”) veya iki dilli (“İyi fuarlar · Have a great fair”) hazırlayabilir, firma logonuzu şeride bastırabiliriz. <a href="/blog/fuar-acilis-celengi-serit-yazisi-ornekleri.html">Şerit yazısı örneklerini inceleyin</a>.</p>` },
       { title: 'Bayi ve iş ortağı tebrikleri', html: `
@@ -202,14 +203,16 @@ export function fuarCicekcisi(catalog, fairData) {
   ];
   return landing({
     path: FAIR_FLORIST_PATH,
-    title: 'Fuar Çiçekçi | En Yakın Fuar Çiçekçisi – Fuar Çiçekçim',
+    // "Fuar Çiçekçi" ve "En Yakın Fuar Çiçekçisi" hedef aramalar olarak korunur; "İstanbul" 29 Kasım 2026'da
+    // Google Ads "istanbul fuar çiçekçi" kelimesi için eklendi.
+    title: 'Fuar Çiçekçi | İstanbul’da En Yakın Fuar Çiçekçisi – Fuar Çiçekçim',
     description: `İstanbul’da fuar çiçekçisi: Esenyurt’tan TÜYAP’a 5 dakika, İFM’ye standa teslimat. Açılış çelengi, VIP orkide, stant aranjmanı; ${DELIVERY.promise}, 7/24 WhatsApp.`,
     service: { name: 'TÜYAP ve İFM fuar standlarına çiçek teslimatı', venues: [TUYAP, IFM] },
     crumbs: [['Ana sayfa', '/'], ['Fuar çiçekçisi', FAIR_FLORIST_PATH]],
     hero: {
       eyebrow: 'Fuar çiçekçi · İstanbul',
       title: 'Fuar çiçekçi: standlara uzman, <em>size en yakın.</em>',
-      lead: `Açılış çelengi, VIP orkide ve stant aranjmanını TÜYAP veya İstanbul Fuar Merkezi’nde (İFM) belirttiğiniz salon ve standa getiriyoruz. Esenyurt’tan TÜYAP’a yol süremiz yaklaşık 5 dakikadır. ${FAST_STAND_DELIVERY}`,
+      lead: `İstanbul fuar çiçekçisi olarak açılış çelengi, VIP orkide ve stant aranjmanını TÜYAP veya İstanbul Fuar Merkezi’nde (İFM) belirttiğiniz salon ve standa getiriyoruz. Esenyurt’tan TÜYAP’a yol süremiz yaklaşık 5 dakikadır. ${FAST_STAND_DELIVERY}`,
       whatsappText: 'Merhaba, bir fuar standına çiçek göndermek istiyorum. Fuar merkezi, salon ve stant bilgilerini paylaşacağım.',
     },
     factsList: [
