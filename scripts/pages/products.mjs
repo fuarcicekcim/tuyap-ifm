@@ -6,6 +6,7 @@ import { graph, businessNode, breadcrumbNode, faqNode, breadcrumbs, abs } from '
 import { cardAdd, productStrip, faqBlock, ctaBand, pageHero } from '../lib/blocks.mjs';
 import { CATEGORIES, categoryDisplayOrder } from '../lib/catalog.mjs';
 import { awardBadge } from '../lib/award-badge.mjs';
+import { PRODUCT_COPY } from '../data/product-copy.mjs';
 
 const M = DELIVERY.minutes;
 
@@ -88,10 +89,36 @@ function tier(price) {
   return 'Masalar, köşeler ve birden fazla standa toplu gönderimler için ekonomik bir seçim.';
 }
 
+// "Benzer ürünler": aynı kategoride, satışa açık ürünler arasından fiyatça en yakın komşular.
+// Fiyat sırasında ±1 ve ±2 komşu (uçlarda başa sarar) alındığı için her ürün tam olarak
+// dört ayrı ürün sayfasından bağlantı alır; eskiden her sayfa kategorinin aynı ilk 4 ürününü gösteriyordu.
+// Az ürünlü kategorilerde (çelenk ve ferforje 3'er ürün) boşluk kardeş kategoriden fiyatça yakın ürünlerle doldurulur.
+const SISTER_CATEGORY = { wreaths: 'ferforje', ferforje: 'wreaths' };
+
+function relatedProducts(p, catalog) {
+  const pool = catalog.products.filter((x) => x.category === p.category && x.inStock !== false);
+  const others = pool.filter((x) => x.id !== p.id);
+  if (others.length < 4 && SISTER_CATEGORY[p.category]) {
+    const fill = catalog.products
+      .filter((x) => x.category === SISTER_CATEGORY[p.category] && x.inStock !== false && x.id !== p.id)
+      .sort((a, b) => Math.abs(a.basePrice - p.basePrice) - Math.abs(b.basePrice - p.basePrice));
+    return [...others, ...fill].slice(0, 4);
+  }
+  if (others.length <= 4) return others;
+  const sorted = [...pool].sort((a, b) => a.basePrice - b.basePrice || a.id.localeCompare(b.id));
+  const i = sorted.findIndex((x) => x.id === p.id);
+  if (i === -1) {
+    return [...others].sort((a, b) => Math.abs(a.basePrice - p.basePrice) - Math.abs(b.basePrice - p.basePrice)).slice(0, 4);
+  }
+  const n = sorted.length;
+  return [-1, 1, -2, 2].map((d) => sorted[(i + d + n) % n]);
+}
+
 export function productPage(p, catalog) {
   const cat = CATEGORIES.find((c) => c.id === p.category);
   const copy = CATEGORY_COPY[p.category];
-  const related = catalog.products.filter((x) => x.category === p.category && x.id !== p.id).slice(0, 4);
+  const own = PRODUCT_COPY[p.id];
+  const related = relatedProducts(p, catalog);
   const crumbs = [['Ana sayfa', '/'], [cat.name, `/kategori/${cat.slug}.html`], [p.name, p.page]];
   const long = `${p.name} | ${cat.name} | Fuar Çiçekçim`;
   const title = long.length <= 62 ? long : `${p.name} | Fuar Çiçekçim`;
@@ -106,7 +133,7 @@ export function productPage(p, catalog) {
     '@id': `${abs(p.page)}#urun`,
     name: p.name,
     image: [abs(p.image), ...(fuarImg(p) ? [abs(fuarImg(p))] : [])],
-    description: `${p.name} (${cat.name}). ${tier(p.basePrice)} TÜYAP ve İFM’de standa teslim.`,
+    description: own || `${p.name} (${cat.name}). ${tier(p.basePrice)} TÜYAP ve İFM’de standa teslim.`,
     category: cat.name,
     sku: p.id,
     brand: { '@type': 'Brand', name: SITE.name },
@@ -148,7 +175,7 @@ export function productPage(p, catalog) {
         <li>${icon('receipt-text')}<span><strong>Kurumsal e-Fatura</strong> havale/EFT, kredi kartı veya teslimatta nakit</span></li>
       </ul>
       <p class="pdp__note">Boy, kap ve çiçek içeriği siparişte teyit edilir. ${esc(DELIVERY.condition)}</p>
-      <div class="pdp__about"><h2>Bu ürün hakkında</h2>${copy.body}</div>
+      <div class="pdp__about"><h2>Bu ürün hakkında</h2>${own ? `<p>${esc(own)}</p>` : ''}${copy.body}</div>
     </div>
   </div>
 </section>`
