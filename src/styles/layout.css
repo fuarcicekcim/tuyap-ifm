@@ -204,11 +204,6 @@
 .hero__scene img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.12); transform-origin: 60% 45%; }
 .hero__scene.is-active img { transform: scale(1); transition: transform calc(var(--scene) + 1.5s) linear; }
 .hero__scene.is-leaving img { transform: scale(1); transition: transform 2s linear; }
-.hero__veil {
-  position: absolute; inset: 0; z-index: -1; pointer-events: none;
-  background:
-    linear-gradient(0deg, rgba(23, 54, 40, .96) 0%, rgba(23, 54, 40, .78) 38%, rgba(23, 54, 40, .2) 70%, rgba(23, 54, 40, .35) 100%);
-}
 .hero__inner { display: grid; gap: var(--space-m); padding-top: clamp(8rem, 26vh, 13rem); padding-bottom: 1.5rem; }
 .hero__eyebrow { display: flex; align-items: center; gap: .6rem; margin-bottom: 1.25rem; color: var(--gold-soft); }
 .hero__live { position: relative; width: 8px; height: 8px; border-radius: 50%; background: #7bd389; flex: none; }
@@ -245,11 +240,12 @@
 .hero__chapter-text strong { font-size: .88rem; font-weight: 600; }
 .hero__chapter-text small { font-size: .75rem; color: var(--muted-on-dark); }
 
-/* Mobil/tablet: fotoğraf üst bantta, alt kenarı orman yeşiline erir; yazı düz zemin üzerinde okunur. */
+/* Mobil/tablet: fotoğraf menünün altında kendi oranında görünür. */
 @media (max-width: 1023px) {
-  .hero__stage, .hero__veil { bottom: auto; height: calc(30svh + var(--header-h)); }
-  .hero__veil { background: linear-gradient(0deg, var(--forest) 0%, rgba(23, 54, 40, .75) 22%, rgba(23, 54, 40, .1) 55%, rgba(23, 54, 40, .2) 100%); }
-  .hero__inner { padding-top: calc(30svh - 2.5rem); }
+  .header--over-hero + main > .hero::before { height: var(--header-h); background: var(--forest); }
+  .hero__stage { position: relative; flex: none; inset: auto; width: 100%; aspect-ratio: 3 / 2; }
+  .hero__stage::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(0deg, var(--cream), transparent 16%); }
+  .hero__inner { padding-top: .65rem; }
   .hero h1 { font-size: clamp(2.1rem, 1.5rem + 3vw, 3rem); }
   .hero__lead { font-size: 1rem; margin-top: 1rem; }
   .hero__ctas { margin-top: 1.25rem; }
@@ -268,16 +264,14 @@
 }
 
 @media (min-width: 1024px) {
-  /* Görsel alanı fotoğrafın oranına yakın tutulur (en fazla ~1.9:1), böylece kısa hero'da fotoğraf az kesilir. */
-  .hero { --hero-h: clamp(420px, 50svh, 500px); --stage-w: min(60%, calc(var(--hero-h) * 1.9)); height: calc(var(--hero-h) + var(--header-h)); justify-content: center; }
-  .hero__stage { left: auto; width: var(--stage-w); }
+  .hero { --hero-h: clamp(420px, 50svh, 500px); --stage-w: min(59%, 960px); height: calc(var(--hero-h) + var(--header-h)); justify-content: center; }
+  .hero__stage { inset: 50% 0 auto auto; width: var(--stage-w); max-height: 100%; aspect-ratio: 3 / 2; transform: translateY(-50%); }
   .hero__stage::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, var(--forest) 0%, rgba(23, 54, 40, .55) 12%, rgba(23, 54, 40, 0) 30%), linear-gradient(0deg, rgba(23, 54, 40, .85) 0%, rgba(23, 54, 40, 0) 32%); }
   .hero h1 { font-size: clamp(2.8rem, 1rem + 3vw, 4.8rem); max-width: none; white-space: nowrap; }
   .hero__lead { font-size: var(--step-0); margin-top: 1rem; }
   .hero__ctas { margin-top: 1.4rem; }
   /* Sahne şeridi görselin alt kenarına biner; hero kısa kalır. */
   .hero__rail { position: absolute; z-index: 3; left: auto; right: 1.5rem; bottom: 1rem; width: calc(var(--stage-w) - 6rem); max-width: none; padding: 0; margin: 0; }
-  .hero__veil { display: none; }
   .hero__inner { grid-template-columns: minmax(0, 1fr) auto; align-items: center; padding-block: 2rem; }
   .hero__scene img { object-position: 50% 45% !important; }
 }
@@ -607,12 +601,10 @@ body { padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); }
 .hero__fair-links a { color: var(--muted); text-decoration-color: var(--line); }
 @media (hover: hover) { .hero__fair-links a:hover { color: var(--forest); } }
 .hero__fair-logos { border: 1px solid var(--line); }
-/* Mobil: fotoğraf üstte, alt kenarı kreme erir. */
-.hero__veil { background: linear-gradient(0deg, var(--cream) 0%, rgba(247, 245, 240, .7) 22%, rgba(247, 245, 240, 0) 55%); }
 @media (min-width: 1024px) {
-  /* Fotoğraf soldan kreme erir. */
-  .hero__stage::after { background: linear-gradient(90deg, var(--cream) 0%, rgba(247, 245, 240, .6) 10%, rgba(247, 245, 240, 0) 28%); }
-  .hero h1 { font-size: clamp(3rem, 1rem + 3.4vw, 5.2rem); }
+  /* Başlık solda kalır, fotoğrafın kenarı kreme karışır. */
+  .hero__stage::after { background: linear-gradient(90deg, var(--cream), rgb(247 245 240 / .63) 3%, transparent 11%); }
+  .hero h1 { font-size: clamp(2.65rem, 4.15vw, 4.7rem); }
 }
 
 /* ---------- Neden Fuar Çiçekçim şeridi (hero altı) ---------- */

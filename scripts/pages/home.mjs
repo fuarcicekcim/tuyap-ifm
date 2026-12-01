@@ -7,26 +7,19 @@ import { CATEGORIES, stockLast } from '../lib/catalog.mjs';
 import { homeProductOrder } from '../lib/catalog-release.mjs';
 import { googleReviews } from '../lib/blocks.mjs';
 
-// Hero sahneleri: tam ekran, sırayla değişen stant görselleri. İlk sahne LCP görselidir.
-const SCENES = [
-  { img: '/assets/hero/tuyap-orkide', pos: '58% 40%', no: '01', title: 'Çift dallı orkide', where: 'Karşılama bankosu · TÜYAP',
-    alt: 'TÜYAP’ta bir fuar standının karşılama bankosunda firma adlı şeritli beyaz orkide ve pastel aranjman' },
-  { img: '/assets/hero/ifm-ferforje', pos: '56% 35%', no: '02', title: 'Ayaklı ferforje', where: 'Açılış tebriği · İFM',
-    alt: 'İFM’de bir standın girişinde firma adlı şeritli ayaklı ferforje çiçek aranjmanı' },
-  { img: '/assets/hero/tuyap-saksi', pos: '48% 45%', no: '03', title: 'Hediye paketli bitkiler', where: 'Stant yeşillendirme · TÜYAP',
-    alt: 'TÜYAP’ta bir standda firma adlı şeritle hediye paketlenmiş kauçuk ve kırmızı antoryum' },
-];
+const HERO_IMAGE = '/assets/hero/fuar-standi-logolu';
+const HERO_IMAGE_SRCSET = `${HERO_IMAGE}-768.webp 768w, ${HERO_IMAGE}.webp 1536w`;
+const HERO_IMAGE_SIZES = '(min-width: 1628px) 960px, (min-width: 1024px) 59vw, 100vw';
 
 function hero() {
   return `
 <section class="hero" aria-labelledby="hero-baslik" data-hero>
   <div class="hero__stage">
-    ${SCENES.map((s, i) => `<div class="hero__scene${i === 0 ? ' is-active' : ''}" data-scene="${i}">
-      <img ${i === 0 ? `src="${s.img}.webp" srcset="${s.img}-768.webp 768w, ${s.img}.webp 1536w" fetchpriority="high"` : `data-src="${s.img}.webp" data-srcset="${s.img}-768.webp 768w, ${s.img}.webp 1536w"`}
-        sizes="100vw" width="1536" height="1024" alt="${esc(s.alt)}" decoding="async" style="object-position:${s.pos}">
-    </div>`).join('')}
+    <div class="hero__scene is-active" data-scene="0">
+      <img src="${HERO_IMAGE}.webp" srcset="${HERO_IMAGE_SRCSET}" sizes="${HERO_IMAGE_SIZES}" width="1536" height="1024"
+        alt="TÜYAP ve İFM afişli, Fuar Çiçekçim bankolu fuar standında firma adlı şeritlerle açılış çelengi, ferforje aranjman, orkide, lilyum buketi, antoryum ve saksı bitkileri" fetchpriority="high" decoding="async">
+    </div>
   </div>
-  <div class="hero__veil" aria-hidden="true"></div>
 
   <div class="wrap hero__inner">
     <div class="hero__copy">
@@ -247,7 +240,7 @@ export function home(catalog) {
     path: '/',
     title: 'Fuar Çiçekçim | TÜYAP ve İFM Fuar Çiçekçisi, Standa Teslim',
     description: `TÜYAP ve İFM fuar standlarına açılış çelengi, şeritli VIP orkide, stant aranjmanı ve saksı bitkisi. ${DELIVERY.promise}, fotoğraflı onay ve kurumsal e-Fatura.`,
-    preload: `<link rel="preload" as="image" href="/assets/hero/tuyap-orkide-768.webp" imagesrcset="/assets/hero/tuyap-orkide-768.webp 768w, /assets/hero/tuyap-orkide.webp 1536w" imagesizes="100vw" fetchpriority="high">`,
+    preload: `<link rel="preload" as="image" href="${HERO_IMAGE}.webp" imagesrcset="${HERO_IMAGE_SRCSET}" imagesizes="${HERO_IMAGE_SIZES}" fetchpriority="high">`,
     jsonld: schema(),
     body: hero()
       + trust() + googleReviews('home') + products(catalog)

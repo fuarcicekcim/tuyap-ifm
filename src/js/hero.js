@@ -23,6 +23,7 @@ export function initHero() {
   initEta(root);
 
   const scenes = [...root.querySelectorAll('[data-scene]')];
+  if (scenes.length < 2) return;
   const chapters = [...root.querySelectorAll('[data-goto]')];
   let current = 0;
 
