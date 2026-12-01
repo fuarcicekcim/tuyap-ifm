@@ -7,7 +7,7 @@ import { CATEGORIES, stockLast } from '../lib/catalog.mjs';
 import { homeProductOrder } from '../lib/catalog-release.mjs';
 import { googleReviews } from '../lib/blocks.mjs';
 
-const HERO_IMAGE = '/assets/hero/fuar-standi-logolu';
+const HERO_IMAGE = '/assets/hero/fuar-standi-yakin';
 const HERO_IMAGE_SRCSET = `${HERO_IMAGE}-768.webp 768w, ${HERO_IMAGE}.webp 1536w`;
 const HERO_IMAGE_SIZES = '(min-width: 1628px) 960px, (min-width: 1024px) 59vw, 100vw';
 
@@ -28,7 +28,6 @@ function hero() {
         <a class="shiny hero__catalog" href="#urunler" data-track-location="hero-cta"><span>${icon('shopping-bag')}Çiçekleri ve fiyatları gör</span></a>
         <a class="shiny hero__wa" href="${waLink()}" target="_blank" rel="noopener" data-track="whatsapp_click" data-track-location="hero-cta"><span><img class="wa3d" src="/assets/icons/whatsapp-3d.webp" width="96" height="96" alt="" decoding="async">WhatsApp’la sipariş</span></a>
       </div>
-      ${trust('hero')}
     </div>
   </div>
 </section>`;
@@ -64,11 +63,11 @@ function fairBadge() {
 }
 
 
-// variant: 'desktop' (hero altı şerit, ≥1024 px), 'hero' (başlık yanındaki mobil kart), 'card' (ürün listesinin altındaki kart, her genişlikte).
+// variant: 'desktop' (hero altı şerit, ≥1024 px), 'card' (ürün listesinin altındaki kart, her genişlikte).
+// Mobilde başlığın altındaki kart 1 Aralık 2026'da kaldırıldı (kullanıcı isteği): aynı kart ürünlerden sonra zaten var.
 function trust(variant = 'desktop') {
-  const compact = variant === 'hero' || variant === true;
   const isCard = variant === 'card';
-  const titleId = isCard ? 'neden-baslik-urunler' : compact ? 'neden-baslik-mobil' : 'neden-baslik';
+  const titleId = isCard ? 'neden-baslik-urunler' : 'neden-baslik';
   const items = [
     ['zap', `${DELIVERY.minutes} dakikada standa teslimat`, 'TÜYAP ve İFM'],
     ['camera', 'Teslimatta fotoğraf onayı', 'WhatsApp üzerinden'],
@@ -76,8 +75,8 @@ function trust(variant = 'desktop') {
     ['leaf', 'Doğrudan seradan', 'Taze ve bakımlı bitkiler'],
   ];
   return `
-<section class="trust${isCard ? ' trust--card' : compact ? ' trust--hero' : ' trust--desktop'}" aria-labelledby="${titleId}">
-  <div class="${compact || isCard ? 'trust__inner' : 'wrap trust__inner'}">
+<section class="trust${isCard ? ' trust--card' : ' trust--desktop'}" aria-labelledby="${titleId}">
+  <div class="${isCard ? 'trust__inner' : 'wrap trust__inner'}">
     <h2 class="trust__title" id="${titleId}">Neden Fuar <em>Çiçekçim?</em></h2>
     <ul class="trust__list">
       ${items.map(([ic, t, s]) => `<li class="trust__item"><span class="trust__icon">${icon(ic)}</span><span class="trust__text"><strong>${esc(t)}</strong><small>${esc(s)}</small></span></li>`).join('')}
