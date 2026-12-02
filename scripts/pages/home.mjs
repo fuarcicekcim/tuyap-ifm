@@ -156,7 +156,7 @@ function clients() {
   return `
 <section class="clients" aria-labelledby="musteri-baslik" data-clients>
   <div class="wrap clients__head">
-    <p class="eyebrow" id="musteri-baslik">Referanslarımız</p>
+    <p class="clients__title" id="musteri-baslik">Referanslarımız</p>
   </div>
   <div class="clients__marquee">
     <div class="clients__track">

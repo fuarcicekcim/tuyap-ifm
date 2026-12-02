@@ -87,8 +87,6 @@
 
 .header--over-hero::before { background: transparent; border: 0; }
 .header--over-hero:not(.is-floating) {
-  --menu-border: var(--line-on-dark);
-  --menu-hover: rgb(247 245 240 / .12);
   --menu-focus: var(--gold-soft);
   color: var(--cream);
 }
@@ -632,8 +630,18 @@ body { padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); }
 
 /* ---------- Müşteri logoları: iki eşit grupla kesintisiz kayan şerit ---------- */
 .clients { padding-block: clamp(1rem, .85rem + .8vw, 1.6rem); background: var(--paper); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.clients__head { margin-bottom: .25rem; text-align: center; }
-.clients__head .eyebrow { margin: 0; color: var(--gold-text); }
+.clients__head { margin-bottom: .15rem; text-align: center; }
+/* Başlık: italik Cormorant, iki yanında ortadan kenara solan ince altın çizgi (logo şeridinin kenar solmasıyla uyumlu). */
+.clients__title {
+  display: flex; align-items: center; justify-content: center; gap: clamp(.9rem, 2.6vw, 1.7rem);
+  margin: 0; color: var(--gold-text);
+  font: italic 500 clamp(1.6rem, 1.3rem + 1.1vw, 2.2rem)/1.1 var(--font-display); letter-spacing: .005em;
+}
+.clients__title::before, .clients__title::after {
+  content: ''; flex: 0 1 clamp(2.5rem, 13vw, 11rem); height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold));
+}
+.clients__title::after { background: linear-gradient(270deg, transparent, var(--gold)); }
 /* Şerit ekranın tam soluna ve sağına uzanır (referans: mensch.club alt şeridi). Kenarlarda logolar tamamen silik başlar,
    %9'a kadar yumuşakça canlanır; sağ kenarda aynı şekilde solar. Logolar sabit aralıkla (kenardan kenara) dizilir. */
 .clients__marquee {
