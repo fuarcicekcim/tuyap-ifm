@@ -774,3 +774,52 @@ body { padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 767px) {
   .hero h1 { max-width: none; font-size: clamp(2rem, .9rem + 6.1vw, 3rem); line-height: 1.04; }
 }
+
+/* ---------- Hero büyütme ve "60 dakikada teslim" vurgusu (2 Aralık 2026, kullanıcı isteği) ----------
+   Masaüstünde hero ilk ekranı doldurur (altta bir sonraki şerit görünür kalır); fotoğraf tam yüksekliği kaplar.
+   Rozet: teslim süresi DELIVERY.minutes'tan gelir (scripts/pages/home.mjs). */
+.hero__speed {
+  display: flex; align-items: center; gap: .85rem; width: fit-content; max-width: 100%;
+  margin: 1.1rem 0 0; padding: .6rem 1.2rem .6rem .8rem;
+  background: var(--forest); color: var(--cream);
+  border: 1px solid rgba(197, 160, 89, .55); border-radius: 18px;
+  box-shadow: 0 18px 38px -22px rgba(23, 54, 40, .8), inset 0 1px 0 rgba(255, 255, 255, .08);
+}
+.hero__speed-num {
+  font-family: 'Playfair Display', var(--font-display); font-weight: 600; font-style: italic;
+  font-size: clamp(3.6rem, 3rem + 3vw, 5.6rem); line-height: .85; letter-spacing: -.04em;
+  color: var(--gold); flex: none;
+}
+.hero__speed-body { display: grid; gap: .3rem; min-width: 0; }
+.hero__speed-body strong {
+  font-size: clamp(1.05rem, .85rem + 1.1vw, 1.7rem); font-weight: 800; line-height: 1.1; letter-spacing: -.01em; color: var(--cream);
+}
+.hero__speed-body small { font-size: clamp(.72rem, .66rem + .3vw, .9rem); font-weight: 600; color: var(--gold-soft); line-height: 1.25; }
+
+@media (min-width: 1024px) {
+  .hero {
+    --hero-total: clamp(540px, min(calc(100svh - 110px), 38.8vw), 860px);
+    --stage-w: min(58vw, calc(var(--hero-total) * 1.5));   /* 3:2 görsel, kırpılmadan tam yüksekliği kaplar */
+    height: var(--hero-total);
+  }
+  .hero__stage { inset: 0 0 0 auto; width: var(--stage-w); height: 100%; max-height: none; aspect-ratio: auto; transform: none; }
+  /* Başlık, fotoğrafın soluna sığacak kadar büyür (en uzun satır ≈ 9,2 em); fotoğrafın üstüne taşmaz. */
+  .hero h1 { font-size: clamp(2.4rem, calc((100vw - var(--stage-w) - max(var(--gutter), (100vw - var(--max)) / 2) - 1.5rem) / 9.2), 4.9rem); }
+  .hero__speed { margin-top: 1.6rem; gap: 1.2rem; padding: .85rem 1.9rem .85rem 1.1rem; border-radius: 22px; }
+  .hero__speed-num { font-size: clamp(4.6rem, 3rem + 3.4vw, 7rem); }
+  .hero__speed-body strong { font-size: clamp(1.3rem, .8rem + 1.4vw, 2.1rem); }
+  .hero__speed-body small { font-size: clamp(.8rem, .7rem + .3vw, .98rem); }
+}
+@media (max-width: 767px) {
+  .hero__speed { width: 100%; margin-top: 1rem; gap: .8rem; padding: .6rem 1rem .6rem .7rem; border-radius: 16px; }
+  .hero__speed-num { font-size: clamp(4.2rem, 21vw, 5.4rem); }
+  .hero__speed-body strong { font-size: clamp(1.15rem, 5.2vw, 1.5rem); }
+  .hero__speed-body small { font-size: clamp(.72rem, 3.3vw, .85rem); }
+}
+/* Rozet çevresinde yavaş altın nabız: dikkat çeker, abartmaz; hareket azaltmada durur. */
+@keyframes speed-glow {
+  0%, 100% { box-shadow: 0 18px 38px -22px rgba(23, 54, 40, .8), 0 0 0 0 rgba(197, 160, 89, .0), inset 0 1px 0 rgba(255, 255, 255, .08); }
+  50% { box-shadow: 0 18px 38px -22px rgba(23, 54, 40, .8), 0 0 0 7px rgba(197, 160, 89, .22), inset 0 1px 0 rgba(255, 255, 255, .08); }
+}
+.hero__speed { animation: hero-rise .9s var(--ease) .12s both, speed-glow 3.2s ease-in-out 1.6s infinite; }
+@media (prefers-reduced-motion: reduce) { .hero__speed { animation: none; } }

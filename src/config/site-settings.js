@@ -44,7 +44,10 @@ export const CONTACT = {
 // Google İşletme Profili puanı: Google Haritalar'da 30 Kasım 2026'da 5,0 görüldü. Puan değişirse buradan güncelleyin;
 // boş bırakılırsa sitede puan yazılmaz, yalnızca Google'daki yorumlara giden bağlantı kalır.
 // Yorum sayısı yazılmaz: Google'ın filtreleriyle sık değişiyor (29–30 Kasım'da 141 → 101 → 88).
+// show: false iken "müşteri yorumları" bandı (ana sayfa ve fuar çiçekçisi sayfası) hiç basılmaz.
+// 2 Aralık 2026: Google İşletme Profili askıya alındı, itiraz sürüyor; profil geri gelince show: true yapıp yeniden derleyin.
 export const GOOGLE_REVIEWS = {
+  show: false,
   rating: '5,0',
 };
 

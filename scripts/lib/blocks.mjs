@@ -132,6 +132,7 @@ export const ctaBand = (title = 'Fuarınız yaklaşıyor mu? <em>Çiçekleri bug
 // Google yorumları bandı: puan GOOGLE_REVIEWS'tan gelir, yorum metni veya sayısı siteye kopyalanmaz.
 // Bağlantı Google Haritalar'da işletme kaydını açar (puan ve "Yorumlar" sekmesi orada).
 export function googleReviews(location) {
+  if (!GOOGLE_REVIEWS.show) return '';
   const href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.name)}&query_place_id=${encodeURIComponent(CONTACT.mapsPlaceId)}`;
   const rating = GOOGLE_REVIEWS.rating || '';
   const stars = Math.round(Number.parseFloat(rating.replace(',', '.')));
