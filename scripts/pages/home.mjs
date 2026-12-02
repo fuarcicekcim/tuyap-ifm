@@ -9,7 +9,7 @@ import { googleReviews } from '../lib/blocks.mjs';
 
 const HERO_IMAGE = '/assets/hero/fuar-standi-yakin';
 const HERO_IMAGE_SRCSET = `${HERO_IMAGE}-768.webp 768w, ${HERO_IMAGE}.webp 1536w`;
-const HERO_IMAGE_SIZES = '(min-width: 1628px) 960px, (min-width: 1024px) 59vw, 100vw';
+const HERO_IMAGE_SIZES = '100vw';
 
 function hero() {
   return `

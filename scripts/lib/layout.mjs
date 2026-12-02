@@ -37,7 +37,7 @@ function header(overHero) {
 </div>
 <header class="header${overHero ? ' header--over-hero' : ''}">
   <div class="wrap">
-    <button class="menu-toggle" type="button" data-menu-open aria-label="Menüyü aç" aria-expanded="false" aria-controls="mobile-navigation">${icon('menu', 'icon menu-glyph')}</button>
+    <button class="menu-toggle" type="button" data-menu-open aria-label="Menüyü aç" aria-expanded="false" aria-controls="mobile-navigation">${icon('menu', 'icon menu-glyph')}<span class="menu-toggle__label">Menü</span></button>
     <a class="brand" href="/" aria-label="${esc(SITE.name)} ana sayfa">
       <img class="brand__logo" ${logo} alt="${esc(SITE.name)}" decoding="async" fetchpriority="high">
       ${overHero ? `<img class="brand__logo brand__logo--light" ${logo} alt="" aria-hidden="true" decoding="async">` : ''}

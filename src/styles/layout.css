@@ -144,7 +144,7 @@
 @media (min-width: 1024px) {
   .topbar__extra { display: flex; }
   .topbar .wrap { justify-content: space-between; }
-  .nav { display: block; }
+  .nav { display: none; }   /* menü bağlantıları logonun yanındaki "Menü" düğmesinin açtığı çekmecede */
   .header__wa { display: inline-flex; }
   .header::after { width: min(100% - clamp(28px, 3vw, 56px), var(--max) + 40px); transform: scaleX(.12); }
   .header.is-floating::after { transform: scaleX(1); }
@@ -823,3 +823,26 @@ body { padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); }
 }
 .hero__speed { animation: hero-rise .9s var(--ease) .12s both, speed-glow 3.2s ease-in-out 1.6s infinite; }
 @media (prefers-reduced-motion: reduce) { .hero__speed { animation: none; } }
+
+/* ---------- Tam genişlik hero (masaüstü, kullanıcı isteği 2 Aralık 2026) ----------
+   Fotoğraf hero'nun her yerinde: sol tarafta metnin arkasında da görünür; okunurluk için soldan yumuşak orman yeşili perde.
+   Yükseklik ilk ekranı doldurur; fotoğraf üstten odaklanır, böylece TÜYAP/İFM afişleri ve tezgâh logosu birlikte görünür. */
+@media (min-width: 1024px) {
+  .hero {
+    --hero-total: clamp(560px, min(calc(100svh - 38px), 54vw), 980px);   /* üst şerit düşülür; hero ilk ekranı doldurur */
+    --stage-w: 100%;
+    height: var(--hero-total);
+    background: var(--forest); color: var(--cream);
+  }
+  .hero__stage { inset: 0; width: 100%; height: 100%; }
+  .hero__scene img { object-position: 50% 36% !important; }
+  .hero__stage::after {
+    background: linear-gradient(90deg, rgba(23, 54, 40, .86) 0%, rgba(23, 54, 40, .74) 24%, rgba(23, 54, 40, .5) 42%, rgba(23, 54, 40, .14) 60%, rgba(23, 54, 40, 0) 74%);
+  }
+  .hero h1 { color: var(--cream); font-size: clamp(2.6rem, 4.2vw, 5.2rem); text-shadow: 0 2px 6px rgba(10, 31, 23, .35), 0 4px 34px rgba(10, 31, 23, .55); }
+  .hero h1 em { color: var(--gold); }
+  .hero__speed { background: var(--cream); border-color: var(--gold); box-shadow: 0 20px 44px -20px rgba(0, 0, 0, .65); }
+  .hero__speed-num { color: var(--gold-text); }
+  .hero__speed-body strong { color: var(--forest); }
+  .hero__speed-body small { color: var(--muted); }
+}

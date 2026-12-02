@@ -8,7 +8,7 @@ export function initMobileMenu() {
   initialized = true;
 
   const html = document.documentElement;
-  const mobile = window.matchMedia('(max-width: 1023px)');
+  const mobile = window.matchMedia('(min-width: 0px)'); // çekmece her genişlikte açılır (masaüstünde menü bağlantıları yalnız burada)
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   let opener = null;
   let state = 'closed';

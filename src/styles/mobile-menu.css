@@ -80,8 +80,11 @@
 .mobile-menu__phone:focus-visible,
 .menu-toggle:focus-visible { outline: 2px solid var(--menu-focus, var(--gold-text)); outline-offset: 3px; }
 
+html.menu-locked { scrollbar-gutter: stable; }   /* çekmece açılınca çubuk kaybolup sayfa kaymasın */
+.menu-locked, .menu-locked body { overflow: hidden; }
+.menu-toggle__label { display: none; }
+
 @media (max-width: 1023px) {
-  .menu-locked, .menu-locked body { overflow: hidden; }
   .mobile-menu[open] { display: block; }
   .header .wrap { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: .5rem; }
   .header .brand { justify-self: start; min-width: 0; width: min(100%, 180px); }
@@ -103,8 +106,20 @@
   .header .cart-btn__label { display: none; }
 }
 
+/* Masaüstü: menü bağlantıları açılışta görünmez; logonun hemen sağındaki "Menü" düğmesi aynı soldan açılan çekmeceyi açar. */
 @media (min-width: 1024px) {
-  .mobile-menu, .mobile-menu[open], .mobile-menu::backdrop { display: none; }
+  .header .wrap { justify-content: flex-start; gap: 1.1rem; }
+  .header .brand { order: 1; }
+  .header .menu-toggle { order: 2; }
+  .header .header__actions { order: 3; margin-inline-start: auto; }
+  .menu-toggle {
+    display: inline-flex; align-items: center; gap: .55rem; height: 46px; padding: 0 1.2rem 0 1rem;
+    border: 1px solid var(--menu-border, var(--line)); border-radius: 999px; background: transparent; color: inherit;
+    font-family: var(--font-ui); font-size: .95rem; font-weight: 600; line-height: 1; cursor: pointer;
+    transition: background .18s var(--ease), border-color .34s ease-in-out;
+  }
+  .menu-toggle .icon { width: 20px; height: 20px; }
+  .menu-toggle__label { display: inline; }
 }
 
 @media (hover: hover) {
