@@ -12,6 +12,7 @@ import { initQuote } from './js/quote.js';
 import { initFooter } from './js/footer.js';
 import { initFab } from './js/fab.js';
 import { initAwardBadge } from './js/award-badge.js';
+import { initClients } from './js/clients.js';
 
 // Açılış (preloader) masaüstünde hareket paketinin (GSAP) yüklenmesini de bekler; böylece perde açılınca
 // hero başlığı önce düz görünüp sonradan yeniden animasyona girmez. Söz, aşağıda loadMotion atar.
@@ -34,6 +35,7 @@ initQuote();
 initFooter();
 initFab();
 initAwardBadge();
+initClients();
 
 const DESKTOP = '(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
 
