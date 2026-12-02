@@ -246,7 +246,7 @@ export function home(catalog) {
     preload: `<link rel="preload" as="image" href="${HERO_IMAGE}.webp" imagesrcset="${HERO_IMAGE_SRCSET}" imagesizes="${HERO_IMAGE_SIZES}" fetchpriority="high">`,
     jsonld: schema(),
     body: hero()
-      + trust() + googleReviews('home') + products(catalog)
+      + googleReviews('home') + products(catalog) + trust()
       + `<div class="home-fair" data-fair-until="${FAIR_DAYS.days.at(-1)}"><div class="wrap">${nextFair('fuar-baslik')}</div></div>`
       + clients() + corporate() + steps() + faq(),
   });

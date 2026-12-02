@@ -1,50 +1,40 @@
-// Açılış (preloader) davranışı — "Çift kapı". Görünüm ve kurallar: styles/intro.css başı.
+// Açılış (preloader) davranışı — "Kelime ayrışması". Görünüm ve kurallar: styles/intro.css başı.
 // Yalnızca <html class="intro-on"> ise çalışır (karar: scripts/lib/intro-boot.mjs). GSAP'a bağlı değildir
 // (Web Animations API kullanır); mobilde de hafif kalır.
 //
-// İlerleme GERÇEKTİR: beş görev bittikçe ağırlıkları kadar artar (yazı tipleri, amblem, ilk büyük görsel,
-// sayfanın yüklenmesi, masaüstünde hareket paketi). Üstüne iki sınır biner:
-//   • en az gösterim süresi: marka anı okunsun, perde göz kırpar gibi geçmesin
-//   • en çok bekleme: yavaş bağlantıda bile perde takılı kalmaz; süre dolunca kalan işler beklenmez
+// Koreografi (tam sürümde ≈ 5,5 sn, kısa sürümde ≈ 3 sn; ziyaretçi "Atla" ile ilk saniyeden sonra geçebilir):
+//   1. "Fuar Çiçekçim" maskeden yükselir.
+//   2. İki kelime birbirinden ayrılır ve köşelere süzülür (Fuar → sol üst, Çiçekçim → sağ alt).
+//   3. Yolda kelimeler yukarı çekilir, yerlerine "TÜYAP" ve "İFM" yükselir (dönüşüm).
+//   4. "İFM", "60 dk’da teslimat"a dönüşür; "TÜYAP" zarifçe çekilir.
+//   5. Kısa bir okuma payı; perde yukarı kalkar, hero başlar.
+//
+// Yükleme GERÇEKTİR: yazı tipleri, ilk büyük görsel, sayfa ve masaüstünde hareket paketi hazır olmadan perde kalkmaz.
+// Koreografi bitince bunlar hâlâ bekliyorsa son kare ("60 dk’da teslimat") durur; en çok bekleme süresi dolunca perde yine kalkar.
 //
 // Sayfanın diğer bölümleriyle sözleşme (değişmedi): <html> sınıfları intro-on / intro-leaving / intro-after,
 // 'fc:intro-reveal' (hero metni başlasın), 'fc:intro-done' olayları, window.__lenis durdur/başlat.
 
-const EASE_IO = 'cubic-bezier(.76, 0, .24, 1)';
+const EASE_IO = 'cubic-bezier(.76, 0, .24, 1)';    // perde kalkışı
+const EASE_SOFT = 'cubic-bezier(.45, 0, .2, 1)';   // ayrışma, süzülme
+const EASE_OUT = 'cubic-bezier(.22, 1, .36, 1)';   // yazı yükselişi
 
-// Süreler (ms). "short": dönen ziyaretçi ve iç sayfalar. pace: giriş animasyonlarının hız çarpanı.
+// Süreler (ms) pace ile çarpılır. "short": dönen ziyaretçi ve iç sayfalar.
 const TIMING = {
-  full: { min: 1350, hold: 260, doors: 1000, reveal: 170, max: 3800, fail: 7500, pace: 1 },
-  short: { min: 650, hold: 120, doors: 650, reveal: 110, max: 2300, fail: 5000, pace: 0.6 },
+  full: { pace: 0.85, max: 9000, fail: 12000 },
+  short: { pace: 0.5, max: 6000, fail: 9000 },
 };
 
-// Yazı tipleri sayfa açılmadan yüklenir: hero başlığı ilk boyamada yedek yazı tipiyle çıkıp sonradan
-// "zıplamasın" (CLS ve göz kırpma). Türkçe karakterler latin-ext alt kümesini de çağırır.
-const TR_TEXT = 'Fuar Çiçekçim İyi ışğş';
+// Yazı tipleri sayfa açılmadan yüklenir: başlık ilk boyamada yedek yazı tipiyle çıkıp sonradan "zıplamasın".
+// Türkçe karakterler latin-ext alt kümesini de çağırır.
+const TR_TEXT = 'Fuar Çiçekçim İyi ışğş TÜYAP İFM 60 dk’da teslimat';
 const FONTS = [
   '500 1em "Playfair Display"', 'italic 500 1em "Playfair Display"',
   '500 1em "Cormorant Garamond"', 'italic 500 1em "Cormorant Garamond"',
   '400 1em "Plus Jakarta Sans"', '600 1em "Plus Jakarta Sans"',
 ];
 
-const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-
-/**
- * Bir sonraki karedeki ilerleme (0–1). Saf fonksiyondur; tarayıcısız test edilir.
- * real: biten görevlerin ağırlık toplamı · min/max: en az gösterim ve en çok bekleme (ms)
- * forced: "Atla" basıldı · cap: ?intro=hold incelemesinde üst sınır.
- */
-export function nextProgress({ p, dt, elapsed, real, min, max, forced = false, cap = 1 }) {
-  const rush = forced || elapsed >= max;
-  const done = real > 0.9999 ? 1 : real; // ağırlık toplamı kayan noktada 0,99999… çıkabilir
-  const target = rush ? 1 : Math.min(done, ease(Math.min(Math.max(elapsed, 0) / min, 1)), cap);
-  let next = p + (target - p) * (1 - Math.exp(-dt / (rush ? 70 : 150)));
-  // Son yaklaşımda üstel yavaşlama sayacı oyalamasın: hedef 1 ise en az doğrusal hızla ilerle.
-  if (target >= 1) next = Math.max(next, p + dt / 600);
-  if (target >= 1 && next > 0.997) next = 1;
-  return Math.min(1, Math.max(p, next)); // asla geri gitmez
-}
 
 function imgReady(img) {
   if (!img) return Promise.resolve();
@@ -86,13 +76,19 @@ function start({ motion } = {}) {
   const hold = flags.has('hold');
   const slow = flags.has('slow') ? 4 : 1;
   const cfg = TIMING[html.dataset.introMode === 'short' ? 'short' : 'full'];
-  const T = Object.fromEntries(Object.entries(cfg).map(([k, v]) => [k, k === 'pace' ? v : v * slow]));
-  const d = (ms) => ms * T.pace * slow; // giriş animasyonu süresi/gecikmesi
+  const T = { max: cfg.max * slow, fail: cfg.fail * slow };
+  const d = (ms) => ms * cfg.pace * slow; // süre / gecikme
 
-  const all = (sel) => [...root.querySelectorAll(sel)];
-  const live = root.querySelector('[data-intro-live]');
-  const skipBtn = root.querySelector('[data-intro-skip]');
-  const counters = all('[data-intro-count]');
+  const q = (sel) => root.querySelector(sel);
+  const live = q('[data-intro-live]');
+  const skipBtn = q('[data-intro-skip]');
+  const content = q('.intro__content');
+  const wA = q('[data-w="a"]');
+  const wB = q('[data-w="b"]');
+  const tTuyap = q('[data-label="tuyap"]');
+  const tIfm = q('[data-label="ifm"]');
+  const tDeliver = q('[data-label="deliver"]');
+  const inner = (el) => el?.querySelector('.intro__t');
 
   performance.mark('fc-intro-start');
   root.classList.add('is-live');
@@ -102,40 +98,38 @@ function start({ motion } = {}) {
 
   // ---------- Gerçek yükleme görevleri ----------
   const tasks = [];
-  const track = (name, w, promise) => {
-    const t = { w, done: false };
+  const track = (name, promise) => {
+    const t = { done: false };
     tasks.push(t);
     Promise.resolve(promise).catch(() => {}).then(() => { t.done = true; performance.mark(`fc-intro-task-${name}`); });
   };
-  track('fonts', 0.25, fontsReady());
-  track('crest', 0.05, imgReady(root.querySelector('.intro__crest')));
-  track('hero', 0.35, imgReady(lcpImage()));
-  track('load', 0.20, document.readyState === 'complete' ? 1 : new Promise((r) => window.addEventListener('load', r, { once: true })));
+  track('fonts', fontsReady());
+  track('hero', imgReady(lcpImage()));
+  track('load', document.readyState === 'complete' ? 1 : new Promise((r) => window.addEventListener('load', r, { once: true })));
   // Masaüstünde hero metin animasyonları hareket paketine bağlıdır; hazır olmadan perde açılmasın.
-  track('motion', 0.15, Promise.resolve().then(() => motion?.()));
+  track('motion', Promise.resolve().then(() => motion?.()));
 
   // ---------- Durum ----------
-  // Giriş animasyonları CSS'tedir ve perde ekrana gelir gelmez başlar (JS gecikse de ekran canlı kalır).
-  // Süre, perdenin ekrana geldiği andan sayılır; yavaş ağda JS geç başlasa da ziyaretçi boşuna uzun beklemez.
-  const firstPaint = performance.getEntriesByName('first-paint')[0]?.startTime;
-  const t0 = firstPaint ?? performance.now();
-  let last = performance.now();
-  let p = 0;
-  let shown = -1;
+  const t0 = performance.now();
   let skipped = false;
-  let released = !hold;
   let exiting = false;
   let finished = false;
   let revealed = false;
-  let doors = [];
+  let release = null;
+  const released = hold ? new Promise((r) => { release = r; }) : Promise.resolve();
+  const anims = [];
+  const run = (el, keyframes, options) => { const a = el.animate(keyframes, { fill: 'forwards', ...options }); anims.push(a); return a; };
 
-  const render = (v) => {
-    root.style.setProperty('--p', v.toFixed(4));
-    const n = Math.round(v * 100);
-    if (n !== shown) { shown = n; counters.forEach((c) => { c.textContent = String(n); }); }
-  };
+  // Skip veya bitişte bekleyen adımlar hemen çözülür.
+  const waiters = new Set();
+  const nap = (ms) => new Promise((resolve) => {
+    if (skipped) { resolve(); return; }
+    const id = setTimeout(() => { waiters.delete(done); resolve(); }, ms);
+    const done = () => { clearTimeout(id); resolve(); };
+    waiters.add(done);
+  });
 
-  // Hero metni ve fotoğrafı: kapılar açılmaya başlarken harekete geçer (aynı anda hissedilsin).
+  // Hero metni ve fotoğrafı: perde kalkmaya başlarken harekete geçer (aynı anda hissedilsin).
   const reveal = () => {
     if (revealed) return;
     revealed = true;
@@ -167,58 +161,131 @@ function start({ motion } = {}) {
   function skip() {
     if (skipped || finished) return;
     skipped = true;
-    released = true;
+    if (release) release();
     skipBtn?.setAttribute('hidden', '');
-    doors.forEach((a) => a.updatePlaybackRate?.(2.2)); // kapılar zaten açılıyorsa hızlan
+    [...waiters].forEach((fn) => fn());
+    exit();
   }
 
+  // ---------- Ölçüm: ortadaki kelimelerin köşe yazılarına süzülme yolu ----------
+  function measure() {
+    const rA = wA.getBoundingClientRect();
+    const rB = wB.getBoundingClientRect();
+    const lTuyap = tTuyap.getBoundingClientRect();
+    const lIfm = tIfm.getBoundingClientRect();
+    const fs = (el) => parseFloat(getComputedStyle(el).fontSize) || 16;
+    const scaleA = fs(tTuyap) / fs(inner(wA));
+    const scaleB = fs(tIfm) / fs(inner(wB));
+    const cy = (r) => r.top + r.height / 2;
+    // Ayrışma: sağ ve sol kenara güvenli boşluk bırakacak kadar (en çok görünür alanın %10'u).
+    const safe = Math.max(16, parseFloat(getComputedStyle(root).getPropertyValue('--gutter')) || 16);
+    const sep = Math.max(0, Math.min(window.innerWidth * 0.1, rA.left - safe, window.innerWidth - rB.right - safe));
+    return {
+      sep,
+      a: { dx: lTuyap.left - rA.left, dy: cy(lTuyap) - cy(rA), s: scaleA },
+      b: { dx: lIfm.right - rB.right, dy: cy(lIfm) - cy(rB), s: scaleB },
+    };
+  }
+
+  // Yazıyı maskeye göre yükselt / çek.
+  const rollIn = (el, dur, delay = 0) => run(inner(el), [
+    { transform: 'translate3d(0, 112%, 0)', opacity: 0 },
+    { transform: 'translate3d(0, 0, 0)', opacity: 1 },
+  ], { duration: d(dur), delay: d(delay), easing: EASE_OUT });
+  const rollOut = (el, dur, delay = 0) => run(inner(el), [
+    { transform: 'translate3d(0, 0, 0)', opacity: 1 },
+    { transform: 'translate3d(0, -112%, 0)', opacity: 0 },
+  ], { duration: d(dur), delay: d(delay), easing: EASE_SOFT });
+
+  // ---------- Koreografi ----------
+  async function play() {
+    // Başlıkta Türkçe karakterli yazı tipi hazır olmadan ölçüm yapılmaz (en çok 1,5 sn beklenir).
+    await Promise.race([fontsReady(), wait(1500)]);
+    if (skipped) return;
+    await new Promise((r) => requestAnimationFrame(r));
+    root.classList.add('is-playing');
+    const m = measure();
+
+    // 1) Başlık yükselir
+    rollIn(wA, 900);
+    rollIn(wB, 900, 130);
+    await nap(d(900 + 130 + 450));
+    if (skipped) return;
+
+    // 2) Ayrışma ve köşelere süzülme: tek hareket, iki aşama (önce açılır, sonra süzülür)
+    const MOVE = 1500;
+    wA.style.transformOrigin = 'left center';
+    wB.style.transformOrigin = 'right center';
+    run(wA, [
+      { transform: 'none', easing: EASE_SOFT },
+      { transform: `translate3d(${-m.sep}px, 0, 0)`, offset: 0.3, easing: EASE_SOFT },
+      { transform: `translate3d(${m.a.dx}px, ${m.a.dy}px, 0) scale(${m.a.s})` },
+    ], { duration: d(MOVE) });
+    run(wB, [
+      { transform: 'none', easing: EASE_SOFT },
+      { transform: `translate3d(${m.sep}px, 0, 0)`, offset: 0.3, easing: EASE_SOFT },
+      { transform: `translate3d(${m.b.dx}px, ${m.b.dy}px, 0) scale(${m.b.s})` },
+    ], { duration: d(MOVE) });
+    await nap(d(MOVE * 0.72));
+    if (skipped) return;
+
+    // 3) Dönüşüm: kelimeler yukarı çekilir, yerlerine TÜYAP ve İFM yükselir
+    rollOut(wA, 700);
+    rollOut(wB, 700, 60);
+    rollIn(tTuyap, 800, 120);
+    rollIn(tIfm, 800, 200);
+    if (live) live.textContent = 'TÜYAP ve İFM’ye standa teslim';
+    await nap(d(800 + 200 + 150));
+    if (skipped) return;
+
+    // 4) İFM → "60 dk’da teslimat"; TÜYAP zarifçe çekilir
+    rollOut(tTuyap, 800);
+    rollOut(tIfm, 750);
+    rollIn(tDeliver, 900, 250);
+    if (live) live.textContent = 'Standa 60 dakikada teslimat';
+    await nap(d(250 + 900 + 800));
+    if (skipped) return;
+    await released;
+  }
+
+  // ---------- Çıkış: perde yukarı kalkar ----------
   async function exit() {
-    if (exiting) return;
+    if (exiting || finished) return;
     exiting = true;
     performance.mark('fc-intro-complete');
     skipBtn?.setAttribute('hidden', '');
     root.classList.add('is-complete');
     if (live) live.textContent = 'Sayfa hazır';
-    await wait(skipped || performance.now() - t0 > T.max ? 60 : T.hold);
-    if (finished) return;
-
     html.classList.add('intro-leaving'); // intro-on kalkınca da perde görünür kalsın
-    // "Atla" basıldıysa veya yavaş ağda süre zaten dolduysa kapılar hızlı açılır (ziyaretçi yeterince bekledi).
-    const late = performance.now() - t0 > T.max;
-    const q = skipped || late ? 0.5 : 1;
-    all('.intro__count, .intro__foot').forEach((el) => el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260 * slow * q, fill: 'forwards' }));
-    doors = all('.intro__panel').map((el, i) => {
-      el.style.willChange = 'transform';
-      return el.animate(
-        [{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${i ? 101 : -101}%, 0, 0)` }],
-        { duration: T.doors * q, easing: EASE_IO, fill: 'forwards' },
-      );
-    });
-    if (skipped) doors.forEach((a) => a.updatePlaybackRate?.(2.2));
-    setTimeout(reveal, T.reveal * q);
-    await Promise.all(doors.map((a) => a.finished.catch(() => {})));
+    const fast = skipped || performance.now() - t0 > T.max;
+    const k = (fast ? 0.5 : 1) * slow * (cfg.pace < 1 ? 0.7 : 1);
+    // Yazılar önce solar, perde ardından kalkar (çıkış girişten kısa).
+    content?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380 * k, easing: 'ease-out', fill: 'forwards' });
+    root.style.willChange = 'transform';
+    const lift = root.animate(
+      [{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(0, -100%, 0)' }],
+      { duration: 950 * k, delay: 260 * k, easing: EASE_IO, fill: 'forwards' },
+    );
+    setTimeout(reveal, 360 * k);
+    await lift.finished.catch(() => {});
     cleanup();
   }
 
-  // ---------- Döngü ----------
-  const frame = (now) => {
-    if (finished || exiting) return;
-    const dt = Math.min(Math.max(now - last, 0), 100); // arka plan sekmesinden dönünce sıçrama olmasın
-    last = now;
-    const real = tasks.reduce((s, t) => s + (t.done ? t.w : 0), 0);
-    p = nextProgress({
-      p, dt, elapsed: now - t0, real, min: T.min,
-      max: released ? T.max : Infinity, forced: skipped, cap: released ? 1 : 0.64,
-    });
-    render(p);
-    if (p < 1) requestAnimationFrame(frame); else exit();
-  };
-  requestAnimationFrame(frame);
+  // Yükleme görevleri bitince (veya en çok bekleme dolunca) perde kalkabilir.
+  const loaded = () => new Promise((resolve) => {
+    const check = () => {
+      if (skipped || tasks.every((t) => t.done) || performance.now() - t0 > T.max) resolve();
+      else setTimeout(check, 80);
+    };
+    check();
+  });
+
+  play().catch(() => {}).then(loaded).then(exit);
 
   // ---------- Atla, klavye, inceleme ----------
   document.addEventListener('keydown', onKey);
   skipBtn?.addEventListener('click', skip);
-  root.addEventListener('pointerdown', (e) => { if (hold && !e.target.closest('[data-intro-skip]')) released = true; });
+  root.addEventListener('pointerdown', (e) => { if (release && !e.target.closest('[data-intro-skip]')) release(); });
   setTimeout(() => {
     if (exiting || finished || !skipBtn) return;
     skipBtn.hidden = false;

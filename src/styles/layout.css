@@ -846,3 +846,18 @@ body { padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); }
   .hero__speed-body strong { color: var(--forest); }
   .hero__speed-body small { color: var(--muted); }
 }
+
+/* ---------- Mobil/tablet hero ilk ekranı doldurur (kullanıcı isteği, 2 Aralık 2026) ----------
+   Üst şerit (38 px) ve altta sabit sipariş çubuğu (≈64 px) düşülür; hero'nun altında hemen ürünler başlar.
+   Fotoğraf altındaki metin bloğu kalan yüksekliğe dikey ortalanır; "Çiçekleri ve fiyatları gör" düğmesi ürünlere iner
+   (WhatsApp ve Ara zaten alttaki sabit çubukta). */
+@media (max-width: 1023px) {
+  .hero { min-height: calc(100svh - 38px - 64px); }
+  .hero__inner { flex: 1 1 auto; align-content: center; padding-block: 1.25rem 1.75rem; }
+  .hero__cta { display: flex; margin-top: 1.1rem; }
+  .hero__cta .hero__wa { display: none; }
+  .hero__cta .hero__catalog { flex: 1 1 100%; justify-content: center; min-height: 52px; }
+}
+@media (max-width: 767px) {
+  .hero__stage { aspect-ratio: 5 / 4; }
+}

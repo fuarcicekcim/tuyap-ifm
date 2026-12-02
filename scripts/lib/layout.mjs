@@ -281,33 +281,26 @@ export function setLiveCatalogConfig(config = null) {
   liveConfigJson = config?.enabled ? JSON.stringify({ url: config.url, key: config.publishableKey, badges: config.badges || {} }).replace(/</g, '\\u003c') : '';
 }
 
-// Açılış (preloader): "Çift kapı". Görünüm: src/styles/intro.css, davranış: src/js/intro.js,
+// Açılış (preloader): "Kelime ayrışması". Görünüm: src/styles/intro.css, davranış: src/js/intro.js,
 // karar ve ilk boyama CSS'i: scripts/lib/intro-boot.mjs.
-// Aynı sahne iki kapının her birinde yarım görünür (kapılar açılırken amblem ve yazı ikiye bölünür);
-// bu yüzden sahne iki kez yazılır ve JS ikisini birlikte günceller. Ekran okuyucu için yalnızca
-// canlı bölge ve "Atla" düğmesi açıktır; süs olan kapılar aria-hidden'dır.
-function introStage() {
-  return `
-    <div class="intro__stage">
-      <div class="intro__medal">
-        <svg class="intro__ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="intro__track" cx="50" cy="50" r="49.5"/><circle class="intro__arc" cx="50" cy="50" r="49.5" pathLength="100"/><circle class="intro__spin" cx="50" cy="50" r="49.5" pathLength="100"/></svg>
-        <span class="intro__plate"><img class="intro__crest intro__crest--ghost" src="/assets/brand/crest-320.webp" width="320" height="289" alt="" decoding="async" loading="lazy"><img class="intro__crest" src="/assets/brand/crest-320.webp" width="320" height="289" alt="" decoding="async" loading="lazy"></span>
-      </div>
-      <p class="intro__word"><span class="intro__line"><span>Fuar <em>Çiçekçim</em></span></span></p>
-      <p class="intro__count"><span data-intro-count>0</span><i>%</i></p>
-    </div>`;
-}
+// "Fuar Çiçekçim" ortada yükselir, iki kelime ayrılıp köşelere süzülür ve TÜYAP / İFM'e dönüşür;
+// İFM sonra "60 dk’da teslimat"a döner. Süre DELIVERY.minutes'tan gelir. Ekran okuyucu için yalnızca canlı bölge
+// ve "Atla" düğmesi açıktır; görsel içerik aria-hidden'dır (anlamı canlı bölge söyler).
+const mask = (text, attrs = '') => `<span class="intro__mask"><span class="intro__t"${attrs}>${text}</span></span>`;
 
 function intro() {
-  const venues = VENUES.map((v) => v.short).join(' · ');
   return `
 <div class="intro" data-intro>
   <p class="sr-only" role="status" data-intro-live></p>
-  <div class="intro__panel intro__panel--l" aria-hidden="true">${introStage()}
-    <p class="intro__foot intro__foot--l">${esc(venues)}</p>
-  </div>
-  <div class="intro__panel intro__panel--r" aria-hidden="true">${introStage()}
-    <p class="intro__foot intro__foot--r">${esc(DELIVERY.promise)}</p>
+  <div class="intro__content" aria-hidden="true">
+    <p class="intro__title">
+      <span class="intro__w intro__w--a" data-w="a">${mask('Fuar')}</span>
+      <span class="intro__w intro__w--b" data-w="b">${mask('Çiçekçim')}</span>
+    </p>
+    <p class="intro__label intro__label--tl" data-label="tuyap">${mask('TÜYAP')}</p>
+    <p class="intro__label intro__label--br" data-label="ifm">${mask('İFM')}</p>
+    <p class="intro__label intro__label--br intro__label--deliver" data-label="deliver">${mask(`<b>${DELIVERY.minutes}</b> dk’da teslimat`)}</p>
+    <span class="intro__wait"></span>
   </div>
   <button class="intro__skip" type="button" data-intro-skip hidden aria-label="Açılış animasyonunu atla">Atla</button>
 </div>`;
