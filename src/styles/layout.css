@@ -861,3 +861,30 @@ body { padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 767px) {
   .hero__stage { aspect-ratio: 5 / 4; }
 }
+
+/* ---------- Sade hero (kullanıcı isteği, 3 Aralık 2026) ----------
+   Hero'da başlık ve 60 dk rozeti yok: yalnız fotoğraf ve sol altta "Çiçekleri ve fiyatları gör" + "WhatsApp'la sipariş".
+   H1 arama motoru ve ekran okuyucu için görünmez metin olarak duruyor. Düğmelerin okunması için yalnız alttan/sol alttan
+   hafif orman yeşili perde var; fotoğrafın geri kalanı açık. Yeni hero görseli bu alanları sakin bırakacak şekilde üretilir
+   (bkz. calismalar/hero-v3-prompt-2026-12-03). */
+.hero__inner { position: absolute; inset: auto 0 0 0; z-index: 3; padding: 0 0 clamp(1.25rem, 3vh, 2rem); }
+.hero__cta { margin-top: 0; }
+@media (min-width: 1024px) {
+  .hero__inner { padding-bottom: clamp(1.75rem, 6vh, 3.5rem); }
+  .hero__cta { gap: .9rem; }
+  .hero__cta :is(.btn, .hero__wa, .hero__catalog) { min-height: 54px; padding: 0 1.6rem; font-size: 1rem; }
+  .hero__stage::after {
+    background:
+      radial-gradient(ellipse 58% 46% at 0% 100%, rgba(10, 31, 23, .62), rgba(10, 31, 23, 0) 72%),
+      linear-gradient(0deg, rgba(10, 31, 23, .5) 0%, rgba(10, 31, 23, 0) 22%);
+  }
+}
+@media (max-width: 1023px) {
+  .hero { min-height: 0; }
+  .hero__stage::after { background: linear-gradient(0deg, rgba(10, 31, 23, .74) 0%, rgba(10, 31, 23, .3) 24%, rgba(10, 31, 23, 0) 44%); }
+  .hero__cta { margin-top: 0; }
+  .hero__cta .hero__catalog { flex: 0 0 auto; justify-content: center; min-height: 50px; padding-inline: 1.35rem; }
+}
+@media (max-width: 559px) {
+  .hero__cta .hero__wa { display: none; }   /* WhatsApp ve Ara alttaki sabit çubukta */
+}

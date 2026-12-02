@@ -23,11 +23,7 @@ function hero() {
 
   <div class="wrap hero__inner">
     <div class="hero__copy">
-      <h1 id="hero-baslik" data-split>TÜYAP ve İFM’de <em>standa çiçek gönderin.</em></h1>
-      <p class="hero__speed">
-        <span class="hero__speed-num">${DELIVERY.minutes}</span>
-        <span class="hero__speed-body"><strong>dakikada standa teslim</strong><small>TÜYAP ve İFM · sipariş onayından itibaren</small></span>
-      </p>
+      <h1 id="hero-baslik" class="sr-only">TÜYAP ve İFM’de standa çiçek gönderin.</h1>
       <div class="hero__cta">
         <a class="shiny hero__catalog" href="#urunler" data-track-location="hero-cta"><span>${icon('shopping-bag')}Çiçekleri ve fiyatları gör</span></a>
         <a class="shiny hero__wa" href="${waLink()}" target="_blank" rel="noopener" data-track="whatsapp_click" data-track-location="hero-cta"><span><img class="wa3d" src="/assets/icons/whatsapp-3d.webp" width="96" height="96" alt="" decoding="async">WhatsApp’la sipariş</span></a>
