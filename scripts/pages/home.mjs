@@ -144,8 +144,8 @@ const CLIENTS = [
 function clients() {
   // Kare ve geniş logolar göz kararı eşit büyüklükte görünsün: yükseklik en-boy oranına göre ayarlanır.
   const logo = ([file, name, w, h], hidden) => `<li style="--k:${Math.min(1, 1.6 * Math.pow(w / h, -0.45)).toFixed(2)}"><img src="/assets/musteriler/${file}.webp" width="${w}" height="${h}" alt="${hidden ? '' : esc(name)}" loading="lazy" decoding="async"></li>`;
-  // Dört eşit grup tek bir rayda ilerler (bir grup genişliği kadar kayar): şerit ekran genişliğinden uzun olduğu için
-  // geniş ekranlarda da boşluk kalmaz. Görsel kopyalar ekran okuyuculardan gizlenir.
+  // Beş eşit grup tek bir rayda ilerler (bir grup genişliği kadar kayar): şerit 4K ekranı bile aşar, boşluk kalmaz.
+  // Görsel kopyalar ekran okuyuculardan gizlenir.
   return `
 <section class="clients" aria-labelledby="musteri-baslik" data-clients>
   <div class="wrap clients__head">
@@ -154,7 +154,7 @@ function clients() {
   <div class="clients__marquee">
     <div class="clients__track">
       <ul class="clients__group">${CLIENTS.map((c) => logo(c, false)).join('')}</ul>
-      ${[1, 2, 3].map(() => `<ul class="clients__group" aria-hidden="true">${CLIENTS.map((c) => logo(c, true)).join('')}</ul>`).join('')}
+      ${[1, 2, 3, 4].map(() => `<ul class="clients__group" aria-hidden="true">${CLIENTS.map((c) => logo(c, true)).join('')}</ul>`).join('')}
     </div>
   </div>
 </section>`;

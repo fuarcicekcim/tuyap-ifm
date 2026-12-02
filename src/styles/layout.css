@@ -634,35 +634,34 @@ body { padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); }
 .clients { padding-block: clamp(1rem, .85rem + .8vw, 1.6rem); background: var(--paper); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .clients__head { margin-bottom: .25rem; text-align: center; }
 .clients__head .eyebrow { margin: 0; color: var(--gold-text); }
-/* Şerit ekranın tam soluna ve sağına uzanır. Kenarlarda logolar soluk (≈%8) başlar, içeri doğru yumuşakça canlanır;
-   sağ kenara yaklaşırken aynı şekilde solar. Soluklaşma genişliği --fade ile ayarlanır. */
+/* Şerit ekranın tam soluna ve sağına uzanır (referans: mensch.club alt şeridi). Kenarlarda logolar tamamen silik başlar,
+   %9'a kadar yumuşakça canlanır; sağ kenarda aynı şekilde solar. Logolar sabit aralıkla (kenardan kenara) dizilir. */
 .clients__marquee {
-  --logo-gap: clamp(2.25rem, 4.5vw, 4.5rem);
-  --fade: clamp(2.5rem, 17vw, 20rem);
-  width: 100%; padding-block: .35rem; overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / .08) 0, rgb(0 0 0 / .42) calc(var(--fade) * .4), #000 var(--fade), #000 calc(100% - var(--fade)), rgb(0 0 0 / .42) calc(100% - var(--fade) * .4), rgb(0 0 0 / .08) 100%);
-  mask-image: linear-gradient(90deg, rgb(0 0 0 / .08) 0, rgb(0 0 0 / .42) calc(var(--fade) * .4), #000 var(--fade), #000 calc(100% - var(--fade)), rgb(0 0 0 / .42) calc(100% - var(--fade) * .4), rgb(0 0 0 / .08) 100%);
+  --logo-gap: 3.5rem;
+  --fade: 9%;
+  width: 100%; padding-block: .6rem; overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade), #000 calc(100% - var(--fade)), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade), #000 calc(100% - var(--fade)), transparent 100%);
 }
-/* Dört eşit grup: bir grup genişliği (%25) kayınca başa dönülür, atlama olmaz. */
-.clients__track { display: flex; width: max-content; animation: clients-scroll 56s linear infinite; will-change: transform; }
+/* Beş eşit grup: bir grup genişliği (%20) kayınca başa dönülür, atlama olmaz. Akış soldan sağa, saniyede ≈65 px (masaüstü) / ≈50 px (mobil). */
+.clients__track { display: flex; width: max-content; animation: clients-scroll var(--clients-dur, 20s) linear infinite; will-change: transform; }
 .clients__group {
   display: flex; flex: none; align-items: center; gap: var(--logo-gap);
   margin: 0; padding: 0 var(--logo-gap) 0 0; list-style: none;
 }
-.clients__group li { flex: none; display: grid; place-items: center; width: 168px; height: 64px; }
+.clients__group li { flex: none; display: grid; place-items: center; height: 56px; }
 .clients__group img {
-  width: auto; height: calc(var(--k, 1) * 52px); max-width: 100%; object-fit: contain;
-  opacity: .94; transition: opacity .25s var(--ease), transform .25s var(--ease);
+  width: auto; height: calc(var(--k, 1) * 44px); object-fit: contain;
+  opacity: .92; transition: opacity .25s var(--ease), transform .25s var(--ease);
 }
 @media (hover: hover) {
   .clients__group li:hover img { opacity: 1; transform: scale(1.04); }   /* üzerine gelince akış src/js/clients.js ile yumuşakça yavaşlar */
 }
-@keyframes clients-scroll { to { transform: translateX(-25%); } }
+@keyframes clients-scroll { from { transform: translateX(-20%); } to { transform: translateX(0); } }
 @media (max-width: 767px) {
-  .clients__marquee { --logo-gap: 2rem; --fade: 22vw; }
-  .clients__track { animation-duration: 40s; }
-  .clients__group li { width: 120px; height: 52px; }
-  .clients__group img { height: calc(var(--k, 1) * 40px); }
+  .clients__marquee { --logo-gap: 2.5rem; --fade: 14%; }
+  .clients__group li { height: 46px; }
+  .clients__group img { height: calc(var(--k, 1) * 34px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .clients__track { width: 100%; animation: none; }
