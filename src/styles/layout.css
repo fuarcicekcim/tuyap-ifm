@@ -890,3 +890,20 @@ body { padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); }
 @media (max-width: 559px) {
   .hero__cta .hero__wa { display: none; }   /* WhatsApp ve Ara alttaki sabit çubukta */
 }
+
+/* ---------- Hero v3 görselleri (3 Aralık 2026) ----------
+   Masaüstü: 2:1 yatay görsel ekranı kaplar (üst %12 tavan, menü orada; alt %14 zemin, düğmeler orada).
+   Tablet: 3:2 kadraj, ortadaki ürünler. Telefon: 9:16 dikey görsel ilk ekranı doldurur (üst şerit ve alt çubuk düşülür).
+   Zemin açık renk olduğu için perde yalnız sol altta çok hafif. */
+@media (min-width: 1024px) {
+  .hero__scene img { object-position: 50% 55% !important; }
+  .hero__stage::after { background: radial-gradient(ellipse 46% 30% at 0% 100%, rgba(10, 31, 23, .3), rgba(10, 31, 23, 0) 72%); }
+}
+@media (max-width: 1023px) {
+  .hero__scene img { object-position: 50% 50% !important; }
+  .hero__stage::after { background: radial-gradient(ellipse 90% 28% at 0% 100%, rgba(10, 31, 23, .28), rgba(10, 31, 23, 0) 72%); }
+}
+@media (max-width: 767px) {
+  .hero { min-height: calc(100svh - 38px - 64px - env(safe-area-inset-bottom, 0px)); }
+  .hero__stage { position: absolute; inset: var(--header-h) 0 0 0; width: auto; aspect-ratio: auto; }
+}

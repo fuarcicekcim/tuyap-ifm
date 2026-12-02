@@ -7,17 +7,24 @@ import { CATEGORIES, stockLast } from '../lib/catalog.mjs';
 import { homeProductOrder } from '../lib/catalog-release.mjs';
 import { googleReviews } from '../lib/blocks.mjs';
 
-const HERO_IMAGE = '/assets/hero/fuar-standi-yakin';
-const HERO_IMAGE_SRCSET = `${HERO_IMAGE}-768.webp 768w, ${HERO_IMAGE}.webp 1536w`;
+// Hero v3 (3 Aralık 2026): masaüstü 2:1 yatay, telefon 9:16 dikey; ikisi de aynı sahne (calismalar/hero-v3-2026-12-03).
+const HERO_DESKTOP = '/assets/hero/hero-v3-masaustu';
+const HERO_MOBILE = '/assets/hero/hero-v3-mobil';
+const HERO_DESKTOP_SRCSET = `${HERO_DESKTOP}-1400.webp 1400w, ${HERO_DESKTOP}.webp 2400w`;
+const HERO_MOBILE_SRCSET = `${HERO_MOBILE}-640.webp 640w, ${HERO_MOBILE}.webp 1170w`;
 const HERO_IMAGE_SIZES = '100vw';
+const HERO_MOBILE_MEDIA = '(max-width: 767px)';
 
 function hero() {
   return `
 <section class="hero" aria-labelledby="hero-baslik" data-hero>
   <div class="hero__stage">
     <div class="hero__scene is-active" data-scene="0">
-      <img src="${HERO_IMAGE}.webp" srcset="${HERO_IMAGE_SRCSET}" sizes="${HERO_IMAGE_SIZES}" width="1536" height="1024"
-        alt="TÜYAP ve İFM afişli, Fuar Çiçekçim bankolu fuar standında firma adlı şeritlerle açılış çelengi, ferforje aranjman, orkide, lilyum buketi, antoryum ve saksı bitkileri" fetchpriority="high" decoding="async">
+      <picture>
+        <source media="${HERO_MOBILE_MEDIA}" srcset="${HERO_MOBILE_SRCSET}" sizes="${HERO_IMAGE_SIZES}" width="1170" height="2079">
+        <img src="${HERO_DESKTOP}.webp" srcset="${HERO_DESKTOP_SRCSET}" sizes="${HERO_IMAGE_SIZES}" width="2400" height="1200"
+          alt="TÜYAP ve İFM afişli, Fuar Çiçekçim bankolu fuar standında firma adlı şeritlerle açılış çelengi, orkide, lilyum buketi, antoryum, benjamin ve saksı bitkileri" fetchpriority="high" decoding="async">
+      </picture>
     </div>
   </div>
 
@@ -240,7 +247,8 @@ export function home(catalog) {
     path: '/',
     title: 'Fuar Çiçekçim | TÜYAP ve İFM Fuar Çiçekçisi, Standa Teslim',
     description: `TÜYAP ve İFM fuar standlarına açılış çelengi, şeritli VIP orkide, stant aranjmanı ve saksı bitkisi. ${DELIVERY.promise}, fotoğraflı onay ve kurumsal e-Fatura.`,
-    preload: `<link rel="preload" as="image" href="${HERO_IMAGE}.webp" imagesrcset="${HERO_IMAGE_SRCSET}" imagesizes="${HERO_IMAGE_SIZES}" fetchpriority="high">`,
+    preload: `<link rel="preload" as="image" href="${HERO_MOBILE}.webp" imagesrcset="${HERO_MOBILE_SRCSET}" imagesizes="${HERO_IMAGE_SIZES}" media="${HERO_MOBILE_MEDIA}" fetchpriority="high">`
+      + `<link rel="preload" as="image" href="${HERO_DESKTOP}.webp" imagesrcset="${HERO_DESKTOP_SRCSET}" imagesizes="${HERO_IMAGE_SIZES}" media="(min-width: 768px)" fetchpriority="high">`,
     jsonld: schema(),
     body: hero()
       + googleReviews('home') + products(catalog) + trust()
