@@ -1,5 +1,5 @@
-import { cart } from './cart.js';
-import { openDrawer } from './drawer.js';
+import { cart, tl } from './cart.js';
+import { showCartToast } from './cart-toast.js';
 import { track } from './analytics.js';
 import { syncPrices } from './prices.js';
 
@@ -92,24 +92,21 @@ export function initCatalog() {
   if (document.getElementById('catalog-data')) cart.reconcileCatalog(products);
   initFilters(products);
 
-  const pageNotice = document.querySelector('body > [data-cart-notice]');
   const drawer = document.querySelector('[data-drawer]');
   const drawerNotice = drawer?.querySelector('[data-cart-notice]');
-  let currentNotice;
   let noticeTimer;
 
-  const showAddedNotice = () => {
-    const notice = drawer?.classList.contains('is-open') ? drawerNotice : pageNotice;
-    if (!notice) return;
+  // Çekmece kapalıyken sağ üstte süzülen bildirim kartı (js/cart-toast.js); çekmece açıkken (içeriden ekleme) eski satır içi not.
+  const showAddedNotice = (info) => {
+    if (!drawer?.classList.contains('is-open')) { showCartToast({ ...info, count: cart.count }); return; }
+    if (!drawerNotice) return;
     clearTimeout(noticeTimer);
-    currentNotice?.classList.remove('is-visible');
     const count = document.createElement('span');
     count.className = 'sr-only';
     count.textContent = ` Sepette ${cart.count} ürün var.`;
-    notice.replaceChildren('Sepete eklendi.', count);
-    notice.classList.add('is-visible');
-    currentNotice = notice;
-    noticeTimer = setTimeout(() => notice.classList.remove('is-visible'), 2400);
+    drawerNotice.replaceChildren('Sepete eklendi.', count);
+    drawerNotice.classList.add('is-visible');
+    noticeTimer = setTimeout(() => drawerNotice.classList.remove('is-visible'), 2400);
   };
 
   document.addEventListener('click', (e) => {
@@ -128,8 +125,10 @@ export function initCatalog() {
       track('add_to_cart', { item_list_name: name, value, currency: 'TRY', items: list.map((x) => ({ item_id: x.product.id, item_name: x.product.name, quantity: x.qty, price: x.product.price })) });
       const label = pkgBtn.querySelector('span');
       if (label) { label.textContent = 'Pakete eklendi'; setTimeout(() => { label.textContent = 'Paketi ekle'; }, 1600); }
-      openDrawer('add_package');
-      if (cart.count > previousCount) showAddedNotice();
+      if (cart.count > previousCount) {
+        const pieces = list.reduce((s, x) => s + x.qty, 0);
+        showAddedNotice({ name: name || 'Paket', image: list[0]?.product.image, priceText: tl(value), qtyText: `${pieces} ürün` });
+      }
       return;
     }
     const btn = e.target.closest('[data-add]');
@@ -141,8 +140,10 @@ export function initCatalog() {
     btn.classList.add('is-added');
     if (label) label.textContent = 'Eklendi';
     setTimeout(() => { btn.classList.remove('is-added'); if (label) label.textContent = 'Siparişe ekle'; }, 1600);
-    if (!previousCount || btn.dataset.openDrawer !== undefined) openDrawer('add_to_cart');
-    if (cart.count > previousCount) showAddedNotice();
+    if (cart.count > previousCount) {
+      const line = cart.items.find((i) => i.id === product.id);
+      showAddedNotice({ id: product.id, name: product.name, image: product.image, priceText: tl(product.price), qtyText: line && line.qty > 1 ? `${line.qty} adet` : '' });
+    }
   });
 
   return products;

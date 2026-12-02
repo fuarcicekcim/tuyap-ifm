@@ -1,0 +1,102 @@
+/* Sepete ekleme bildirimi (js/cart-toast.js): sağ üstte süzülen krem, altın ince çerçeveli kart.
+   Masaüstünde sağ üst köşe, telefonda üstte tam genişlik. Konum (--toast-top) menünün hemen altına JS ile verilir.
+   z-index: menü 40, alt çubuk 45, yüzen düğmeler 46, bildirim 60, sipariş çekmecesi 80. */
+
+.toasts {
+  position: fixed; z-index: 60;
+  top: max(var(--toast-top, 5.5rem), calc(env(safe-area-inset-top, 0px) + .75rem));
+  right: max(1rem, env(safe-area-inset-right, 0px));
+  width: min(380px, calc(100vw - 2rem));
+  display: flex; flex-direction: column; gap: .6rem;
+  margin: 0; padding: 0; pointer-events: none;
+}
+.toast {
+  position: relative; overflow: hidden; pointer-events: auto;
+  padding: .9rem .9rem .8rem;
+  border: 1px solid rgb(197 160 89 / .42);
+  border-radius: 18px;
+  background: linear-gradient(180deg, rgb(251 250 247 / .96), rgb(247 245 240 / .92));
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  backdrop-filter: blur(16px) saturate(1.25);
+  color: var(--ink);
+  box-shadow: 0 22px 46px -22px rgb(23 54 40 / .5), 0 2px 8px rgb(20 20 20 / .06);
+  will-change: transform, opacity;
+}
+.toast__row { display: flex; align-items: flex-start; gap: .8rem; }
+.toast__thumb {
+  flex: none; width: 60px; height: 60px; overflow: hidden;
+  border-radius: 12px; background: var(--placeholder);
+  box-shadow: inset 0 0 0 1px rgb(20 20 20 / .06);
+}
+.toast__thumb[hidden] { display: none; }
+.toast__thumb img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s var(--ease); }
+.toast__thumb img.is-in { opacity: 1; }
+.toast__main { flex: 1 1 auto; min-width: 0; }
+.toast__main > p { margin: 0; }
+.toast__state {
+  display: flex; align-items: center; gap: .45rem;
+  color: var(--forest); font: 700 .7rem/1 var(--font-ui); letter-spacing: .09em; text-transform: uppercase;
+}
+.toast__check {
+  flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--forest); color: var(--cream);
+  animation: toast-pop .6s var(--ease) both;
+}
+.toast__check svg { width: 11px; height: 11px; }
+.toast__check path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: toast-draw .45s .2s var(--ease) forwards; }
+@keyframes toast-pop { from { transform: scale(.4); opacity: 0; } 60% { transform: scale(1.12); opacity: 1; } to { transform: scale(1); opacity: 1; } }
+@keyframes toast-draw { to { stroke-dashoffset: 0; } }
+.toast__name {
+  margin-top: .4rem !important;
+  font: 600 1.12rem/1.18 var(--font-display);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.toast__meta { margin-top: .22rem !important; color: var(--forest); font: 600 .82rem/1.3 var(--font-ui); }
+.toast__sub { margin-top: .1rem !important; color: var(--muted); font: 500 .74rem/1.35 var(--font-ui); }
+.toast__sub:empty { display: none; }
+
+.toast__x {
+  position: relative; flex: none; display: grid; place-items: center; width: 28px; height: 28px; margin: -.15rem -.15rem 0 0;
+  border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer;
+  transition: background-color .2s var(--ease), color .2s var(--ease);
+}
+.toast__x::after { content: ''; position: absolute; inset: -8px; }   /* dokunma alanı 44 px */
+.toast__x svg { width: 14px; height: 14px; }
+.toast__x:focus-visible, .toast__go:focus-visible, .toast__more:focus-visible { outline: 2px solid var(--forest); outline-offset: 2px; }
+@media (hover: hover) { .toast__x:hover { background: rgb(20 20 20 / .07); color: var(--ink); } }
+
+.toast__actions { display: flex; gap: .5rem; margin-top: .8rem; }
+.toast__go, .toast__more {
+  display: inline-flex; align-items: center; justify-content: center; gap: .45rem;
+  min-height: 44px; padding: 0 1rem; border-radius: var(--radius-control);
+  font: 700 .84rem/1 var(--font-ui); cursor: pointer; white-space: nowrap;
+  transition: background-color .2s var(--ease), border-color .2s var(--ease), transform .2s var(--ease);
+}
+.toast__go { flex: 1.1 1 0; border: 1px solid var(--forest); background: var(--forest); color: var(--cream); }
+.toast__go svg { width: 16px; height: 16px; }
+.toast__more { flex: 1 1 0; border: 1px solid var(--line); background: transparent; color: var(--ink); }
+.toast__go:active, .toast__more:active { transform: scale(.98); }
+@media (hover: hover) {
+  .toast__go:hover { background: var(--forest-2); border-color: var(--forest-2); }
+  .toast__more:hover { border-color: var(--forest); background: rgb(23 54 40 / .05); }
+}
+
+/* Kapanma süresini belli belirsiz gösteren ince altın çizgi */
+.toast__bar {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: linear-gradient(90deg, var(--gold), var(--gold-soft));
+  transform-origin: left center;
+}
+
+@media (max-width: 767px) {
+  .toasts { left: max(.75rem, env(safe-area-inset-left, 0px)); right: max(.75rem, env(safe-area-inset-right, 0px)); width: auto; }
+  .toast { border-radius: 16px; }
+  .toast__thumb { width: 54px; height: 54px; }
+  .toast__go, .toast__more { padding: 0 .75rem; font-size: .82rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast__check, .toast__check path { animation: none; }
+  .toast__check path { stroke-dashoffset: 0; }
+  .toast__bar { display: none; }
+  .toast__go, .toast__more, .toast__x { transition: none; }
+}
