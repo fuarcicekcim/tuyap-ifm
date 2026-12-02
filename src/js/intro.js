@@ -4,10 +4,11 @@
 //
 // Koreografi (tam sürümde ≈ 5,5 sn, kısa sürümde ≈ 3 sn; ziyaretçi "Atla" ile ilk saniyeden sonra geçebilir):
 //   1. "Fuar Çiçekçim" maskeden yükselir.
-//   2. İki kelime birbirinden ayrılır ve köşelere süzülür (Fuar → sol üst, Çiçekçim → sağ alt).
+//   2. İki kelime birbirinden ayrılır ve köşelere süzülür (Fuar → sol üst, Çiçekçim → sağ alt). Bu sırada perde
+//      yarı saydamlaşır: hero fotoğrafı arkada belirir ve yerine oturur ("hero yükleniyor" hissi).
 //   3. Yolda kelimeler yukarı çekilir, yerlerine "TÜYAP" ve "İFM" yükselir (dönüşüm).
 //   4. "İFM", "60 dk’da teslimat"a dönüşür; "TÜYAP" zarifçe çekilir.
-//   5. Kısa bir okuma payı; perde yukarı kalkar, hero başlar.
+//   5. Kısa bir okuma payı; perde yumuşakça silinir, menü ve hero metni belirir.
 //
 // Yükleme GERÇEKTİR: yazı tipleri, ilk büyük görsel, sayfa ve masaüstünde hareket paketi hazır olmadan perde kalkmaz.
 // Koreografi bitince bunlar hâlâ bekliyorsa son kare ("60 dk’da teslimat") durur; en çok bekleme süresi dolunca perde yine kalkar.
@@ -15,7 +16,6 @@
 // Sayfanın diğer bölümleriyle sözleşme (değişmedi): <html> sınıfları intro-on / intro-leaving / intro-after,
 // 'fc:intro-reveal' (hero metni başlasın), 'fc:intro-done' olayları, window.__lenis durdur/başlat.
 
-const EASE_IO = 'cubic-bezier(.76, 0, .24, 1)';    // perde kalkışı
 const EASE_SOFT = 'cubic-bezier(.45, 0, .2, 1)';   // ayrışma, süzülme
 const EASE_OUT = 'cubic-bezier(.22, 1, .36, 1)';   // yazı yükselişi
 
@@ -155,7 +155,7 @@ function start({ motion } = {}) {
     root.remove();
     window.__lenis?.start();
     window.dispatchEvent(new Event('fc:intro-done'));
-    setTimeout(() => html.classList.remove('intro-after'), 1300);
+    setTimeout(() => html.classList.remove('intro-after', 'intro-peek'), 1300);
   }
 
   function skip() {
@@ -216,6 +216,8 @@ function start({ motion } = {}) {
     const MOVE = 1500;
     wA.style.transformOrigin = 'left center';
     wB.style.transformOrigin = 'right center';
+    html.classList.add('intro-peek'); // hero fotoğrafı arkada yerine oturmaya başlar
+    run(root, [{ backgroundColor: 'rgb(23 54 40 / 1)' }, { backgroundColor: 'rgb(23 54 40 / .58)' }], { duration: d(MOVE + 500), easing: EASE_SOFT });
     run(wA, [
       { transform: 'none', easing: EASE_SOFT },
       { transform: `translate3d(${-m.sep}px, 0, 0)`, offset: 0.3, easing: EASE_SOFT },
@@ -261,13 +263,13 @@ function start({ motion } = {}) {
     const k = (fast ? 0.5 : 1) * slow * (cfg.pace < 1 ? 0.7 : 1);
     // Yazılar önce solar, perde ardından kalkar (çıkış girişten kısa).
     content?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380 * k, easing: 'ease-out', fill: 'forwards' });
-    root.style.willChange = 'transform';
-    const lift = root.animate(
-      [{ transform: 'translate3d(0, 0, 0)' }, { transform: 'translate3d(0, -100%, 0)' }],
-      { duration: 950 * k, delay: 260 * k, easing: EASE_IO, fill: 'forwards' },
+    const bg = getComputedStyle(root).backgroundColor;
+    const fade = root.animate(
+      [{ backgroundColor: bg }, { backgroundColor: 'rgb(23 54 40 / 0)' }],
+      { duration: 1000 * k, delay: 150 * k, easing: EASE_SOFT, fill: 'forwards' },
     );
-    setTimeout(reveal, 360 * k);
-    await lift.finished.catch(() => {});
+    setTimeout(reveal, 250 * k); // menü ve hero metni perde silinirken belirir
+    await fade.finished.catch(() => {});
     cleanup();
   }
 

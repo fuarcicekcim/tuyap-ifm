@@ -2,7 +2,8 @@
 
    Orman yeşili tam ekran perde. Ortada "Fuar Çiçekçim" yazısı maskeden yükselir; iki kelime birbirinden ayrılır ve
    ekranın iki köşesine süzülür, yolda "TÜYAP" ve "İFM"e dönüşür. Sonra "İFM", "60 dk’da teslimat"a döner,
-   "TÜYAP" zarifçe çekilir; perde yukarı kalkar ve hero görünür. Tüm geçişler yumuşak, aceleci olmayan eğrilerle.
+   "TÜYAP" zarifçe çekilir; perde yumuşakça silinir ve hero görünür. Köşelere süzülürken perde yarı saydamlaşır:
+   hero fotoğrafı arkada belirir ve yerine oturur. Tüm geçişler yumuşak, aceleci olmayan eğrilerle.
 
    Yükleme gerçektir: yazı tipleri, ilk büyük görsel, sayfa ve (masaüstünde) hareket paketi hazır olmadan perde kalkmaz;
    yavaş bağlantıda en çok bekleme süresi dolunca kalkar. Gösterim kuralı <head> içindeki küçük betikte
@@ -63,6 +64,9 @@ html[data-intro-flags] .intro, html[data-intro-flags].intro-on, html[data-intro-
 .intro__label--deliver { font-size: clamp(1.75rem, 1rem + 4.2vw, 3.4rem); max-width: calc(100vw - 2 * var(--gutter)); }
 .intro__label--deliver b { font-weight: 500; font-style: italic; color: var(--gold); }
 
+/* Perde yarı saydamken yazılar parlak fotoğrafın üstünde de okunur. */
+.intro__label, .intro__title { text-shadow: 0 2px 20px rgba(10, 31, 23, .55); }
+
 /* JS henüz başlamadıysa (yavaş ağ) altta ince altın bir çizgi "çalışıyor" der. */
 .intro__wait {
   position: absolute; left: 50%; bottom: calc(clamp(26px, 5svh, 54px) + env(safe-area-inset-bottom, 0px));
@@ -95,5 +99,10 @@ html[data-intro-flags] .intro, html[data-intro-flags].intro-on, html[data-intro-
 
 /* Açılış sürerken hero animasyonları bekler; perde kalkarken başlar ve fotoğraf hafifçe yerine oturur. */
 .intro-on .hero__copy > *, .intro-on .hero__rail { animation-play-state: paused; }
-.intro-after .hero__stage { animation: intro-settle 1.2s cubic-bezier(.22, 1, .36, 1) both; }
+.intro-peek .hero__stage, .intro-after .hero__stage { animation: intro-settle 1.8s cubic-bezier(.22, 1, .36, 1) both; }
+/* Menü, üst şerit ve alt sabit çubuk köşe yazılarıyla çakışmasın: perde silinirken yumuşakça belirir. */
+/* Üst şerit ve alt çubuğun yalnız içeriği gizlenir; yeşil zemini kalır (perde saydamken açık renk bant görünmesin). */
+html.intro-on :is(.topbar .wrap, .header, .dock > *) { opacity: 0; }
+html.intro-after :is(.topbar .wrap, .header, .dock > *) { animation: intro-chrome-in .9s var(--ease) both; }
+@keyframes intro-chrome-in { from { opacity: 0; } }
 @keyframes intro-settle { from { transform: scale(1.08); } to { transform: none; } }
