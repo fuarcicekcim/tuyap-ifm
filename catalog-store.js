@@ -182,6 +182,80 @@
     for (const listener of listeners) listener(structuredClone(data));
   }
 
+  // Yeni katalog yayınlanınca cihazdaki eski taslak ne açılışı ne de kaydı engeller: silinmeden ayrı bir anahtara yedeklenir
+  // (en çok 3), sonra etkin taslak temizlenir. Yedeklenemezse (depolama dolu) etkin taslağa dokunulmaz ve archived:false döner.
+  const archiveKey = `${storageKey}:eski-taslaklar`;
+  function readArchive() {
+    try {
+      const list = JSON.parse(localStorage.getItem(archiveKey));
+      return Array.isArray(list) ? list.filter(item => item && typeof item.raw === 'string') : [];
+    } catch { return []; }
+  }
+  function writeArchive(list) {
+    if (list.length) localStorage.setItem(archiveKey, JSON.stringify(list));
+    else localStorage.removeItem(archiveKey);
+  }
+  function draftEntry(raw, info) {
+    let products = null;
+    try { products = normalize(JSON.parse(raw).data).products.length; } catch { /* Okunamayan taslak ham haliyle saklanır. */ }
+    return { archivedAt: new Date().toISOString(), baseRevision: info.baseRevision, updatedAt: info.updatedAt, products, raw };
+  }
+  function archiveStaleDraft(isRedundant) {
+    const none = { archived: false, dropped: false };
+    try {
+      const info = draftInfo();
+      if (!info.hasDraft || !info.stale) return none;
+      const raw = localStorage.getItem(storageKey);
+      if (typeof isRedundant === 'function') {
+        let saved = null;
+        try { saved = normalize(JSON.parse(raw).data); } catch { /* Okunamayan taslak gereksiz sayılmaz. */ }
+        if (saved && isRedundant(saved)) {
+          localStorage.removeItem(storageKey);
+          notify(read());
+          return { archived: false, dropped: true };
+        }
+      }
+      let list = [draftEntry(raw, info), ...readArchive()].slice(0, 3);
+      for (;;) {
+        try { writeArchive(list); break; }
+        catch { if (list.length <= 1) return none; list = list.slice(0, -1); }
+      }
+      localStorage.removeItem(storageKey);
+      notify(read());
+      return { archived: true, dropped: false };
+    } catch { return none; }
+  }
+  function archivedDrafts() {
+    return readArchive().map(({ archivedAt, baseRevision, updatedAt, products }, index) => ({ index, archivedAt, baseRevision, updatedAt, products }));
+  }
+  function archivedDraftRaw(index = 0) { return readArchive()[index]?.raw ?? null; }
+  function getArchivedDraft(index = 0) {
+    try {
+      const saved = JSON.parse(archivedDraftRaw(index));
+      return saved?.data ? normalize(saved.data) : null;
+    } catch { return null; }
+  }
+  function removeArchivedDraft(index = 0) {
+    const list = readArchive();
+    list.splice(index, 1);
+    try { writeArchive(list); } catch { /* Silinemezse yedek yerinde kalır. */ }
+  }
+  // Yedeği etkin taslak yapar. Etkin taslak varsa kaybolmasın diye önce yedeklere eklenir; hiçbir adımda veri silinmez.
+  function recoverArchivedDraft(index = 0) {
+    const list = readArchive();
+    const saved = list[index] && getArchivedDraft(index);
+    if (!saved) throw new Error('Yedeklenen taslak okunamadı; indirip saklayın.');
+    const current = localStorage.getItem(storageKey);
+    if (current !== null) {
+      try { writeArchive([draftEntry(current, draftInfo()), ...list].slice(0, 4)); }
+      catch { throw new Error('Tarayıcıda yer yok; önce eski taslağı indirin.'); }
+      index += 1;
+    }
+    const result = save(saved);
+    removeArchivedDraft(index);
+    return result;
+  }
+
   function save(data) {
     const clean = normalize(data);
     clean.updatedAt = new Date().toISOString();
@@ -225,7 +299,7 @@
 
   window.FuarStore = Object.freeze({
     read, save, reset, exportSource, validateImage, normalize, formatPrice, assetUrl, orderUrl,
-    parseSource, draftInfo, getSavedDraft, rawSavedDraft, recoverSavedDraft, hasManagedRanking, bestsellerRank, homeOrder,
+    parseSource, draftInfo, getSavedDraft, rawSavedDraft, recoverSavedDraft, archiveStaleDraft, archivedDrafts, archivedDraftRaw, getArchivedDraft, removeArchivedDraft, recoverArchivedDraft, hasManagedRanking, bestsellerRank, homeOrder,
     defaults: () => structuredClone(defaultCatalog),
     subscribe(callback) { listeners.add(callback); return () => listeners.delete(callback); }
   });

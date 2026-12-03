@@ -56,6 +56,15 @@
     return JSON.stringify(clean);
   }
 
+  // Yeni katalog yayınlanınca cihazdaki eski taslak panelin açılmasını ve kaydı engellemesin: silinmeden yedeklenir, panel güncel
+  // katalogla açılır. Taslak güncel katalogla zaten aynıysa (her şey yayınlanmışsa) yedeklenmeden silinir.
+  let staleArchived = false;
+  function archiveStaleDraft() {
+    const result = store.archiveStaleDraft?.(saved => content(saved) === content(store.defaults()));
+    if (result?.archived) staleArchived = true;
+    return Boolean(result?.archived || result?.dropped);
+  }
+
   function orderedProducts(catalog) {
     if (!store.homeOrder) return catalog.products;
     return [...store.homeOrder(catalog), ...catalog.products.filter(product => product.active === false)];
@@ -157,6 +166,39 @@
       });
       actions.append(backup, recover);
       area?.append(actions);
+    }
+    for (const item of store.archivedDrafts?.() || []) {
+      const card = node('article', 'readiness-item archived-draft');
+      card.append(
+        node('span', 'readiness-title', 'Yedeklenen eski taslak'),
+        node('strong', 'readiness-value', `${item.products == null ? 'Okunamayan taslak' : `${item.products} ürün`} · ${timestamp(item.updatedAt || item.archivedAt)}`),
+        node('p', 'readiness-note', 'Yeni katalog yayınlandığı için kenara alındı; vitrin etkilenmez. İsterseniz indirin veya geri getirin.'),
+      );
+      const actions = node('div', 'draft-recovery');
+      const backup = node('button', 'admin-button admin-button--quiet', 'İndir');
+      backup.type = 'button';
+      backup.onclick = () => {
+        const savedDraft = store.getArchivedDraft?.(item.index);
+        if (savedDraft) download(JSON.stringify(savedDraft, null, 2), 'fuar-eski-taslak.json');
+        else download(store.archivedDraftRaw?.(item.index) || '', 'fuar-okunamayan-taslak.txt', 'text/plain;charset=utf-8');
+      };
+      const restore = node('button', 'admin-button admin-button--primary', 'Geri getir');
+      restore.type = 'button';
+      restore.onclick = () => requestConfirmation('Eski taslağı geri getir', 'Taslak, yeni kataloğun üzerine açılır; yeni katalogdan sonra yapılan değişiklikler içinde olmayabilir. Şu anki düzenlemeleriniz (varsa) yedeğe alınır. Yayınlamadan önce gözden geçirin.', 'Geri getir', () => {
+        try { writing = true; data = store.recoverArchivedDraft(item.index); render(); notify('Eski taslak bu cihazda geri getirildi. Vitrin değişmedi.'); }
+        catch (error) { notify(error.message, true); }
+        finally { writing = false; }
+      });
+      const remove = node('button', 'admin-button admin-button--quiet', 'Sil');
+      remove.type = 'button';
+      remove.onclick = () => requestConfirmation('Yedeği sil', 'Bu eski taslak bu cihazdan kalıcı olarak silinir. Önce indirmek isteyebilirsiniz.', 'Yedeği sil', () => {
+        store.removeArchivedDraft?.(item.index);
+        render();
+        notify('Eski taslak yedeği silindi.');
+      });
+      actions.append(backup, restore, remove);
+      card.append(actions);
+      area?.append(card);
     }
     const downloadServer = get('download-server-draft-button');
     if (downloadServer) downloadServer.disabled = localPreview;
@@ -532,7 +574,7 @@
   }
 
   function commit(next, message) {
-    if (store.draftInfo?.().stale) throw new Error('Önce önceki taslağınızı indirin veya Genel Bakış bölümünden kurtarın.');
+    if (store.draftInfo?.().stale && !archiveStaleDraft()) throw new Error('Eski taslak bu cihazda yedeklenemedi (depolama dolu olabilir). Genel Bakış bölümünden eski taslağı indirin, sonra yeniden deneyin.');
     writing = true;
     try { data = store.save(next); }
     finally { writing = false; }
@@ -831,8 +873,13 @@
   }
 
   function showDashboard() {
+    archiveStaleDraft();
     data = store.read();
     render();
+    if (staleArchived) {
+      staleArchived = false;
+      notify('Eski sürümden kalan taslağınız yedeklendi; panel güncel katalogla açıldı. Genel Bakış’tan indirebilir veya geri getirebilirsiniz.');
+    }
     get('lock-screen').hidden = true;
     get('dashboard').hidden = false;
     get('dashboard').classList.add('is-entering');
@@ -1448,6 +1495,7 @@
     notify('Katalog başka bir sekmede güncellendi.');
   });
 
+  archiveStaleDraft();
   setTheme(preference(themeKey, 'light') === 'dark');
   try {
     const filters = JSON.parse(preference(filterKey, '{}'));

@@ -195,6 +195,8 @@ img { max-width: 100%; }
 .draft-recovery { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .draft-recovery p { flex: 1 1 100%; font-size: 12px; color: var(--admin-muted); }
 .draft-recovery button { min-height: 44px; }
+.readiness-item.archived-draft { grid-column: 1 / -1; padding: 17px 0 0; border-right: 0; }
+@media (min-width: 1021px) { .readiness-item.archived-draft { margin-top: 17px; border-top: 1px solid var(--admin-line); } }
 /* Ürün kataloğu */
 .table-tools { display: grid; gap: 17px; padding: 22px 23px; }
 .catalog-search-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; }
