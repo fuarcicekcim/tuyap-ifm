@@ -730,6 +730,9 @@ body { padding-bottom: calc(var(--dock-h) + env(safe-area-inset-bottom, 0px)); }
 .trust--card .trust__text { gap: .18rem; }
 .trust--card .trust__text strong { font-size: .82rem; line-height: 1.25; }
 .trust--card .trust__text small { font-size: .72rem; line-height: 1.3; }
+/* Masaüstünde (≥1024 px) bu kart gizlenir: aynı içerik hemen altındaki şeritte (.trust--desktop) var (kullanıcı isteği, 3 Aralık 2026).
+   Telefonda şerit gizli olduğu için kart kalır. */
+@media (min-width: 1024px) { .trust--card { display: none; } }
 @media (max-width: 1023px) {
   /* Başlık tam genişlikte; "Neden Fuar Çiçekçim?" mobilde yalnız ürünlerin altındaki kartta. */
   .hero__copy { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; row-gap: clamp(1rem, 3.4vw, 1.5rem); }
