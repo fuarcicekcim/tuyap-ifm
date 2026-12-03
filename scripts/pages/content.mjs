@@ -206,7 +206,7 @@ export function fuarCicekcisi(catalog, fairData) {
     // "Fuar Çiçekçi" ve "En Yakın Fuar Çiçekçisi" hedef aramalar olarak korunur; "İstanbul" 29 Kasım 2026'da
     // Google Ads "istanbul fuar çiçekçi" kelimesi için eklendi.
     title: 'Fuar Çiçekçi | İstanbul’da En Yakın Fuar Çiçekçisi – Fuar Çiçekçim',
-    description: `İstanbul’da fuar çiçekçisi: Esenyurt’tan TÜYAP’a 5 dakika, İFM’ye standa teslimat. Açılış çelengi, VIP orkide, stant aranjmanı; ${DELIVERY.promise}, 7/24 WhatsApp.`,
+    description: `İstanbul fuar çiçekçisi: TÜYAP ve İFM standlarına açılış çelengi, VIP orkide ve aranjman. ${DELIVERY.promise}, 7/24 WhatsApp.`,
     service: { name: 'TÜYAP ve İFM fuar standlarına çiçek teslimatı', venues: [TUYAP, IFM] },
     // "fuar çiçekçim yorumlar" aramasında bu sayfa da gösteriliyor (Search Console, Kasım 2026).
     reviews: 'fuar-cicekcisi',
@@ -286,7 +286,7 @@ export function avrasya(catalog, fairData) {
     path,
     title: `${fair.name} 2026 · TÜYAP Çiçek`,
     description: ended
-      ? `${fair.name} ${range} tarihlerinde TÜYAP’ta düzenlendi. Sıradaki TÜYAP fuarlarında standa orkide, çelenk ve aranjman: ${DELIVERY.promise}, fotoğraflı onay.`
+      ? `${fair.name} ${range} tarihlerinde TÜYAP’ta yapıldı. Sonraki TÜYAP fuarlarına orkide ve çelenk: ${DELIVERY.promise}.`
       : `${range} ${fair.name} için TÜYAP’taki dilediğiniz standa orkide, çelenk ve aranjman. ${DELIVERY.promise}, fotoğraflı onay.`,
     jsonld: graph(
       businessNode(),
@@ -381,6 +381,28 @@ export function takvim(fairData) {
     if (!months.has(key)) months.set(key, []);
     months.get(key).push(f);
   }
+  // Etkinlik şeması: yalnızca takvimdeki gerçek alanlar (ad, tarih, merkez, sektör). Organizatör ve bilet bilgisi bilinmediği için yazılmaz.
+  const place = (id) => {
+    const v = fairData.venues[id];
+    return v && { '@type': 'Place', name: v.name, address: { '@type': 'PostalAddress', addressLocality: v.district, addressRegion: 'İstanbul', addressCountry: 'TR' } };
+  };
+  const eventNode = (f) => {
+    const places = (f.venue === 'both' ? ['tuyap', 'ifm'] : [f.venue]).map(place).filter(Boolean);
+    const where = places.map((p) => p.name).join(' ve ');
+    return {
+      '@type': 'Event',
+      '@id': `${abs(path)}#${f.id}`,
+      name: f.name,
+      description: `${f.name}${f.sector ? ` (${f.sector})` : ''}, ${where} alanında ${trRange([f.start, f.end])} tarihleri arasında düzenlenir.`,
+      startDate: f.start,
+      endDate: f.end,
+      eventStatus: 'https://schema.org/EventScheduled',
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      location: places.length === 1 ? places[0] : places,
+      url: f.page ? abs(f.page) : `${abs(path)}#${f.id}`,
+      sameAs: f.url || undefined,
+    };
+  };
   const body = pageHero({
     crumbs: [['Ana sayfa', '/'], ['Fuar takvimi', path]],
     eyebrow: 'İstanbul fuar takvimi',
@@ -394,7 +416,7 @@ export function takvim(fairData) {
     <h2 class="fairs__month">${esc(month)}</h2>
     <ol class="fairs__list">
       ${list.map((f) => `
-      <li class="fair">
+      <li class="fair" id="${esc(f.id)}">
         <p class="fair__date">${trRange([f.start, f.end])}</p>
         <div><h3 class="fair__name">${f.page ? `<a href="${f.page}">${esc(f.name)}</a>` : esc(f.name)}</h3><p class="fair__meta">${esc(vName(f.venue))} · ${esc(f.sector || '')}</p></div>
         <button class="fair__cta" type="button" data-drawer-open data-fair="${esc(f.name)}" data-venue="${esc(vName(f.venue))}" data-track-location="fair-calendar">Bu fuar için sipariş ${icon('arrow-up-right')}</button>
@@ -407,7 +429,7 @@ export function takvim(fairData) {
     path,
     title: 'İstanbul Fuar Takvimi 2026–2027 | TÜYAP, İFM – Fuar Çiçekçim',
     description: 'TÜYAP ve İstanbul Fuar Merkezi (İFM) 2026–2027 fuar takvimi. Fuarınızı bulun, standınız için çiçek ve çelenk siparişini tek tıkla oluşturun.',
-    jsonld: graph(businessNode(), breadcrumbNode([['Ana sayfa', '/'], ['Fuar takvimi', path]])),
+    jsonld: graph(businessNode(), breadcrumbNode([['Ana sayfa', '/'], ['Fuar takvimi', path]]), ...fairData.fairs.map(eventNode)),
     body,
   });
 }

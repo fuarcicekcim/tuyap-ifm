@@ -1,4 +1,4 @@
-import { SITE, CONTACT, VENUES } from '../../src/config/site-settings.js';
+import { SITE, CONTACT, DELIVERY, VENUES } from '../../src/config/site-settings.js';
 import { esc, jsonLd } from './html.mjs';
 
 export const abs = (p) => SITE.url + p;
@@ -12,6 +12,9 @@ export const businessNode = () => ({
   url: `${SITE.url}/`,
   telephone: CONTACT.phoneE164,
   email: CONTACT.email,
+  // Yapay zekâ asistanları ve arama motorları için işletmenin kısa, doğrulanmış tanımı (ayar dosyasındaki bilgilerden).
+  description: `${SITE.name}, ${VENUES.map((v) => v.name).join(' ve ')} fuar standlarına açılış çelengi, şeritli orkide, stant aranjmanı ve saksı bitkisi teslim eden kurumsal bir çiçekçidir; ${DELIVERY.promise}.`,
+  knowsAbout: ['Fuar çiçeği', 'Açılış çelengi', 'Şeritli orkide', 'Stant aranjmanı', 'Saksı bitkisi', ...VENUES.map((v) => v.name)],
   image: `${SITE.url}/assets/og/fuar-cicekcim-og.jpg`,
   logo: `${SITE.url}/assets/brand/crest-80.webp`,
   priceRange: '₺₺',
@@ -25,6 +28,7 @@ export const businessNode = () => ({
     dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
     opens: '00:00', closes: '23:59',
   }],
+  contactPoint: { '@type': 'ContactPoint', telephone: CONTACT.phoneE164, contactType: 'customer service', availableLanguage: 'Turkish' },
   sameAs: [CONTACT.instagram],
 });
 

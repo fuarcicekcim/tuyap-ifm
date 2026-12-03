@@ -62,7 +62,7 @@ export function teklif() {
   return page({
     path,
     title: 'Kurumsal Fuar Çiçeği Teklifi | Çoklu Stand ve Gün – Fuar Çiçekçim',
-    description: `Birden fazla stand, gün veya ürün için kurumsal fuar çiçeği teklifi alın. TÜYAP ve İFM’de standa teslimat dahil, ${DELIVERY.promise}, tek kurumsal e-Fatura.`,
+    description: `Birden fazla stand, gün veya ürün için kurumsal fuar çiçeği teklifi alın. TÜYAP ve İFM’de teslimat dahil, ${DELIVERY.promise}, tek e-Fatura.`,
     jsonld: graph(businessNode(), breadcrumbNode(crumbs)),
     body,
   });
