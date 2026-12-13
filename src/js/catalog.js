@@ -2,6 +2,7 @@ import { cart, tl } from './cart.js';
 import { showCartToast } from './cart-toast.js';
 import { track } from './analytics.js';
 import { syncPrices } from './prices.js';
+import { compileQuery, searchEntry, matches, rankByQuery } from './catalog-search.js';
 
 // İlk açılışta ve her "Daha fazla göster" tıkında hedef ürün sayısı; gerçek sayı, ızgarada boş hücre kalmayacak şekilde yukarı yuvarlanır.
 const FIRST = 12;
@@ -29,6 +30,21 @@ function initFilters(products) {
   let filter = 'all';
   let extra = 0;
   const wide = window.matchMedia('(min-width: 1024px)');
+
+  // Ürün araması: kutu, temizle düğmesi, durum satırı ve sonuç yok kutusu ana sayfa şablonundan gelir (scripts/pages/home.mjs).
+  const search = document.querySelector('[data-search]');
+  const clearButton = document.querySelector('[data-search-clear]');
+  const statusLine = document.querySelector('[data-search-status]');
+  const emptyBox = document.querySelector('[data-search-empty]');
+  const emptyTitle = emptyBox?.querySelector('[data-empty-title]');
+  const chips = [...document.querySelectorAll('[data-filter]')];
+  const index = new Map(cards.map((card) => {
+    const product = products.get(card.dataset.productId);
+    return [card, searchEntry(product?.name || card.querySelector('.card__title')?.textContent || '', product?.cat || '')];
+  }));
+  let query = compileQuery('');
+  let rawQuery = '';
+  let statusTimer = 0;
   // Masaüstünde "Tümü" görünümünde ilk kart 2 sütun x 2 satır yer kaplar (sections.css .grid--all .card--feature).
   const columns = () => getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length || 2;
   const fit = (count, total, feature) => {
@@ -38,8 +54,21 @@ function initFilters(products) {
     return Math.min(total, count <= base ? base : base + Math.ceil((count - base) / cols) * cols);
   };
 
+  // Durum satırı ekran okuyucu için yazarken değil, kısa bir duraklamadan sonra güncellenir.
+  const announce = (count) => {
+    if (!statusLine) return;
+    clearTimeout(statusTimer);
+    if (!query.active) { statusLine.textContent = ''; return; }
+    statusTimer = setTimeout(() => {
+      statusLine.textContent = count ? `“${rawQuery.trim()}” için ${count} ürün` : 'Eşleşen ürün bulunamadı';
+      statusLine.classList.toggle('sr-only', count === 0);
+    }, 400);
+  };
+
   const apply = () => {
-    const ordered = filter === 'all' ? cards : categoryOrder;
+    const searching = query.active;
+    const base = filter === 'all' ? cards : categoryOrder;
+    const ordered = searching ? rankByQuery(base, index, query) : base;
     if (ordered !== currentOrder) {
       const fragment = document.createDocumentFragment();
       ordered.forEach((card) => fragment.append(card));
@@ -47,24 +76,58 @@ function initFilters(products) {
       currentOrder = ordered;
     }
     // Satışa kapatılmış (data-inactive) ürünler hiçbir sekmede görünmez; sayfada kalır, canlıda yeniden açılabilir.
-    const visible = ordered.filter((c) => !('inactive' in c.dataset) && (filter === 'all' || (filter === 'vip' ? 'vip' in c.dataset : c.dataset.cat === filter)));
+    const found = new Set(cards.filter((c) => !('inactive' in c.dataset) && (!searching || matches(index.get(c), query))));
+    // Sekme sayıları arama sonucuna göre güncellenir; böylece hangi kategoride kaç eşleşme olduğu görünür.
+    const counts = { all: found.size, vip: 0 };
+    found.forEach((c) => { if ('vip' in c.dataset) counts.vip += 1; counts[c.dataset.cat] = (counts[c.dataset.cat] || 0) + 1; });
+    chips.forEach((chip) => {
+      const n = counts[chip.dataset.filter] || 0;
+      const label = chip.querySelector('[data-count]');
+      if (label) label.textContent = String(n);
+      chip.toggleAttribute('data-zero', n === 0);
+    });
+    const visible = ordered.filter((c) => found.has(c) && (filter === 'all' || (filter === 'vip' ? 'vip' in c.dataset : c.dataset.cat === filter)));
     cards.forEach((c) => { c.hidden = true; });
-    const limit = fit(FIRST + extra, visible.length, filter === 'all' && wide.matches && cards.some((c) => c.classList.contains('card--feature')));
+    // Aramada sonuçların hepsi gösterilir ve ilk kart büyütülmez; "Tümü" vitrininde eski düzen korunur.
+    const limit = searching ? visible.length : fit(FIRST + extra, visible.length, filter === 'all' && wide.matches && cards.some((c) => c.classList.contains('card--feature')));
     visible.slice(0, limit).forEach((c) => { c.hidden = false; });
-    grid.classList.toggle('grid--all', filter === 'all');
+    grid.classList.toggle('grid--all', filter === 'all' && !searching);
     const rest = visible.length - limit;
     more.hidden = rest <= 0;
     more.textContent = `Daha fazla göster (${rest})`;
+    if (emptyBox) {
+      emptyBox.hidden = visible.length > 0;
+      if (emptyTitle) emptyTitle.textContent = searching ? `“${rawQuery.trim()}” ile eşleşen ürün bulunamadı` : 'Bu kategoride şu an ürün bulunmuyor';
+    }
+    announce(visible.length);
   };
 
-  document.querySelectorAll('[data-filter]').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      document.querySelectorAll('[data-filter]').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
-      filter = tab.dataset.filter;
-      extra = 0;
-      apply();
-    });
-  });
+  const select = (id) => {
+    filter = id;
+    extra = 0;
+    chips.forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.filter === id)));
+  };
+  chips.forEach((chip) => chip.addEventListener('click', () => { select(chip.dataset.filter); apply(); }));
+
+  const setQuery = (value) => {
+    const wasIdle = !query.active;
+    rawQuery = value;
+    query = compileQuery(value);
+    if (clearButton) clearButton.hidden = !value;
+    // Aramaya başlayan kişi ürünü adıyla arıyordur: açık kategori sekmesi aramayı daraltmasın diye Tümü'ne dönülür.
+    if (wasIdle && query.active && filter !== 'all') select('all');
+    extra = 0;
+    apply();
+  };
+  const resetSearch = () => { if (search) search.value = ''; setQuery(''); };
+  search?.addEventListener('input', () => setQuery(search.value));
+  search?.addEventListener('keydown', (event) => { if (event.key === 'Escape' && search.value) { event.preventDefault(); resetSearch(); } });
+  clearButton?.addEventListener('click', () => { resetSearch(); search?.focus(); });
+  document.querySelector('[data-search-form]')?.addEventListener('submit', (event) => { event.preventDefault(); search?.blur(); });
+  emptyBox?.querySelector('[data-search-reset]')?.addEventListener('click', () => { select('all'); resetSearch(); });
+  // Geri tuşuyla dönüldüğünde tarayıcı kutunun değerini geri getirmiş olabilir.
+  if (search?.value) { rawQuery = search.value; query = compileQuery(search.value); if (clearButton) clearButton.hidden = false; }
+
   more.addEventListener('click', () => { extra += MORE; apply(); });
   // Pencere genişliği sütun sayısını değiştirirse boş hücre kalmaması için yeniden hesapla.
   wide.addEventListener('change', () => apply());

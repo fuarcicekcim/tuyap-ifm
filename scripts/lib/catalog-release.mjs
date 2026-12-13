@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import '../../catalog-pricing.js';
+import { localProductPhoto, MAX_PRODUCT_PHOTOS, storedProductPhoto } from '../../src/shared/product-photos.js';
 
 // Sıralama kuralları tarayıcıdaki canlı katalog katmanıyla paylaşılır (tek kaynak): src/shared/product-order.js
 export { LEGACY_BESTSELLERS, homeProductOrder } from '../../src/shared/product-order.js';
@@ -20,13 +21,7 @@ export function parseCatalogSource(source) {
 }
 
 export function localImagePath(value) {
-  if (typeof value !== 'string' || !value || value.includes('\\') || /[\u0000-\u001f?#]/u.test(value)) return null;
-  let decoded;
-  try { decoded = decodeURIComponent(value.replace(/^\.\//, '').replace(/^\//, '')); }
-  catch { return null; }
-  if (!/^assets\/[\p{L}\p{N}_ .()/+%-]+\.(?:webp|png|jpe?g|gif|avif)$/iu.test(decoded)
-    || decoded.split('/').some((part) => !part || part === '.' || part === '..') || decoded.includes('%')) return null;
-  return decoded;
+  return localProductPhoto(value)?.slice(1) ?? null;
 }
 
 export function effectivePage(product) {
@@ -81,10 +76,22 @@ export function validateCatalog(catalog, { previous = null, packages = [], root 
     if (pages.has(page)) fail('İki ürün aynı adresi kullanamaz.');
     pages.add(page);
     if (old.has(product.id) && effectivePage(old.get(product.id)) !== page) fail(`${product.name}: mevcut ürün adresi değiştirilemez.`);
-    const image = localImagePath(product.image);
-    const embedded = typeof product.image === 'string' && /^data:image\/(?:webp|png|jpeg|gif|avif);base64,[A-Za-z0-9+/]+={0,2}$/u.test(product.image);
-    if (!image && !(allowEmbedded && embedded)) fail(`${product.name}: fotoğraf için assets/ dosyası veya yüklenmiş görsel kullanın; dış URL otomatik indirilmez.`);
-    if (image && checkFiles) {
+    const gallery = product.images;
+    if (gallery !== undefined && (!Array.isArray(gallery) || !gallery.length || gallery.length > MAX_PRODUCT_PHOTOS)) {
+      fail(`${product.name}: galeri 1–${MAX_PRODUCT_PHOTOS} fotoğraf içermeli.`);
+    }
+    const seen = new Set();
+    for (const [index, photo] of [product.image, ...(gallery || [])].entries()) {
+      const image = localImagePath(photo);
+      const embedded = allowEmbedded && typeof photo === 'string' && /^data:image\/(?:webp|png|jpeg|gif|avif);base64,[A-Za-z0-9+/]+={0,2}$/u.test(photo);
+      const stored = index > 0 && storedProductPhoto(photo, product.id);
+      if (!image && !embedded && !stored) fail(`${product.name}: fotoğraf için assets/ dosyası veya panelden yüklenen görsel kullanın.`);
+      if (index > 0) {
+        const name = image || photo;
+        if (seen.has(name)) fail(`${product.name}: aynı fotoğraf galeride iki kez kullanılamaz.`);
+        seen.add(name);
+      }
+      if (!image || !checkFiles) continue;
       const base = path.resolve(root || '.');
       const filename = path.resolve(base, image);
       if (!filename.startsWith(base + path.sep) || !fs.existsSync(filename) || !fs.statSync(filename).isFile()) fail(`${product.name}: görsel dosyası bulunamadı (${image}).`);

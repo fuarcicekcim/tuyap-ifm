@@ -45,6 +45,15 @@ export function loadCatalog(root = ROOT) {
       const inStock = p.inStock !== false;
       const available = p.active !== false && inStock;
       const current = available ? globalThis.FuarPricing.resolve(p, today) : { price: p.price, discount: null };
+      const relative = localImagePath(p.image);
+      const baseImage = `/${relative}`;
+      const images = (p.images || [p.image]).map((photo) => {
+        const local = localImagePath(photo);
+        return local ? `/${local}` : photo;
+      });
+      const image = images[0];
+      const hasShare = image === baseImage && relative === `assets/products/${p.id}.webp`
+        && fs.existsSync(path.join(root, 'assets/share', `${p.id}.jpg`));
       return {
         id: p.id,
         name: p.name,
@@ -56,9 +65,8 @@ export function loadCatalog(root = ROOT) {
         discount: available ? p.discount ?? null : null,
         activeDiscount: current.discount,
         cartDiscount: available ? cartDiscount : null,
-        image: '/' + localImagePath(p.image),
-        fuarImage: (() => { const relative = localImagePath(p.image).replace(/\.(?:webp|png|jpe?g|gif|avif)$/i, '-fuar.webp'); return fs.existsSync(path.join(root, relative)) ? '/' + relative : null; })(),
-        shareImage: localImagePath(p.image) === `assets/products/${p.id}.webp` && fs.existsSync(path.join(root, 'assets/share', `${p.id}.jpg`)) ? `/assets/share/${p.id}.jpg` : '/' + localImagePath(p.image),
+        image, images, baseImage,
+        shareImage: hasShare ? `/assets/share/${p.id}.jpg` : image,
         alt: p.alt,
         badge: p.badge ? badges[p.badge] || '' : '',
         badgeId: p.badge || '',

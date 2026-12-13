@@ -45,6 +45,27 @@ function parse_catalog(string $source): array {
   return $data;
 }
 
+function validate_draft_photo(string $photo, string $productId, string $root, bool $allowStored): string {
+  if ($allowStored && preg_match(
+    '~^https://[a-z0-9-]+\.supabase\.co/storage/v1/object/public/product-photos/' . preg_quote($productId, '~') . '/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.webp$~D',
+    $photo
+  )) return $photo;
+  if (str_starts_with($photo, 'data:')) {
+    if (!preg_match('/^data:image\/(webp|png|jpeg|gif|avif);base64,([A-Za-z0-9+\/]+={0,2})$/D', $photo, $parts)) fail('Görsel verisi geçersiz.');
+    $bytes = base64_decode($parts[2], true);
+    if ($bytes === false || strlen($bytes) > 12000000 || base64_encode($bytes) !== $parts[2]) fail('Görsel verisi okunamadı.');
+    $info = @getimagesizefromstring($bytes);
+    if (!$info || !in_array($info['mime'] ?? '', ['image/webp', 'image/png', 'image/jpeg', 'image/gif', 'image/avif'], true) || $info[0] * $info[1] > 40000000) fail('Görsel geçerli bir resim olmalı (en fazla 40 megapiksel).');
+    return $photo;
+  }
+  $decoded = rawurldecode(preg_replace('~^(?:\./|/)~', '', $photo));
+  if (!preg_match('/^assets\/[\pL\pN_ .()\/+\-]+\.(webp|png|jpe?g|gif|avif)$/iuD', $decoded)
+    || preg_match('~(?:^|/)\.{1,2}(?:/|$)|//~', $decoded)) fail('Görsel yolu geçersiz; assets/ dosyası veya yüklenen fotoğraf kullanın.');
+  $resolved = realpath($root . '/' . $decoded);
+  if (!$resolved || !is_file($resolved) || !str_starts_with($resolved, realpath($root) . DIRECTORY_SEPARATOR)) fail('Görsel dosyası bulunamadı.');
+  return $decoded;
+}
+
 $root = dirname(__DIR__);
 $target = $root . '/products-data.js';
 $iis = fc_is_iis_host();
@@ -151,19 +172,17 @@ foreach ($json['products'] as $p) {
   $pages[$page] = true;
   if (isset($old[$p['id']]) && (($old[$p['id']]['sharePage'] ?? '') ?: 'urunler/' . $p['id'] . '.html') !== $page) fail('Mevcut ürün adresi değiştirilemez.');
   if (!is_string($p['image'] ?? null)) fail('Ürün görseli geçersiz.');
-  $image = $p['image'];
-  if (str_starts_with($image, 'data:')) {
-    if (!preg_match('/^data:image\/(webp|png|jpeg|gif|avif);base64,([A-Za-z0-9+\/]+={0,2})$/', $image, $parts)) fail('Görsel verisi geçersiz.');
-    $bytes = base64_decode($parts[2], true);
-    if ($bytes === false || strlen($bytes) > 12000000 || base64_encode($bytes) !== $parts[2]) fail('Görsel verisi okunamadı.');
-    $info = @getimagesizefromstring($bytes);
-    if (!$info || !in_array($info['mime'] ?? '', ['image/webp', 'image/png', 'image/jpeg', 'image/gif', 'image/avif'], true) || $info[0] * $info[1] > 40000000) fail('Görsel geçerli bir resim olmalı (en fazla 40 megapiksel).');
-  } else {
-    $image = preg_replace('/^\.\//', '', $image);
-    $decoded = rawurldecode($image);
-    if (!preg_match('/^assets\/[\pL\pN_ .()\/+\-]+\.(webp|png|jpe?g|gif|avif)$/iu', $decoded) || preg_match('/[\\\\\x00-\x1f%?#]/', $decoded) || preg_match('/(?:^|\/)\.{1,2}(?:\/|$)/', $decoded)) fail('Görsel yolu geçersiz; assets/ dosyası veya yüklenen fotoğraf kullanın.');
-    $resolved = realpath($root . '/' . $decoded);
-    if (!$resolved || !is_file($resolved) || !str_starts_with($resolved, realpath($root) . DIRECTORY_SEPARATOR)) fail('Görsel dosyası bulunamadı.');
+  $cover = validate_draft_photo($p['image'], $p['id'], $root, false);
+  if (array_key_exists('images', $p)) {
+    $gallery = $p['images'];
+    if (!is_array($gallery) || !array_is_list($gallery) || count($gallery) < 1 || count($gallery) > 12) fail('Ürün galerisi 1–12 fotoğraf içermeli.');
+    $seen = [];
+    foreach ($gallery as $photo) {
+      if (!is_string($photo)) fail('Galeri fotoğrafı geçersiz.');
+      $key = $photo === $p['image'] ? $cover : validate_draft_photo($photo, $p['id'], $root, true);
+      if (isset($seen[$key])) fail('Aynı fotoğraf galeride iki kez kullanılamaz.');
+      $seen[$key] = true;
+    }
   }
 }
 foreach ($old as $id => $product) if (!isset($ids[$id])) fail('Mevcut ürünü silmek yerine pasifleştirin; ürün adresi korunmalı.');

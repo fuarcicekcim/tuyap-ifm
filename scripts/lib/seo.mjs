@@ -1,7 +1,7 @@
 import { SITE, CONTACT, VENUES } from '../../src/config/site-settings.js';
 import { esc, jsonLd } from './html.mjs';
 
-export const abs = (p) => SITE.url + p;
+export const abs = (p) => new URL(p, SITE.url).href;
 
 // Yerel işletme düğümü. Ad, adres ve telefon (NAP) Google İşletme Profili'ndekiyle birebir aynıdır; kaynak: src/config/site-settings.js.
 // Çalışma saatleri ve koordinat (geo) doğrulanmadığı için yazılmaz; sokak ve posta kodu ayar dosyasında doluysa eklenir.

@@ -12,6 +12,8 @@ import { initQuote } from './js/quote.js';
 import { initFooter } from './js/footer.js';
 import { initFab } from './js/fab.js';
 import { initAwardBadge } from './js/award-badge.js';
+import { initProductGallery } from './js/product-gallery.js';
+import { initCardHover } from './js/card-hover.js';
 import { initClients } from './js/clients.js';
 
 // Açılış (preloader) masaüstünde hareket paketinin (GSAP) yüklenmesini de bekler; böylece perde açılınca
@@ -35,6 +37,8 @@ initQuote();
 initFooter();
 initFab();
 initAwardBadge();
+initProductGallery();
+initCardHover(products);
 initClients();
 
 const DESKTOP = '(min-width: 1024px) and (pointer: fine) and (prefers-reduced-motion: no-preference)';

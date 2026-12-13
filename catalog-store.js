@@ -9,6 +9,7 @@
   const badgeIds = defaultCatalog.badges.map(badge => badge.id);
   const siteBase = new URL('./', document.querySelector('script[src*="catalog-store.js"]').src);
   const legacyBestsellers = ['iki-dalli-beyaz-orkide', 'yucca-iki-govde', 'seflera', 'beyaz-lilyum-prestij-ferforje', 'antoryum'];
+  const maxProductPhotos = 12;
 
   function validateImage(value) {
     if (typeof value !== 'string' || !value.trim()) return false;
@@ -18,9 +19,34 @@
       catch { return false; }
     }
     let decoded;
-    try { decoded = decodeURIComponent(value.replace(/^\.\//, '')); } catch { return false; }
+    try { decoded = decodeURIComponent(value.replace(/^(?:\.\/|\/)/, '')); } catch { return false; }
     return /^(?:\.\/)?assets\/[\p{L}\p{N}_./?=&+()\-\s]+$/iu.test(decoded)
       && !/[\\\u0000-\u001f%]/u.test(decoded) && !decoded.split(/[/?#]/).some(part => part === '..' || part === '.');
+  }
+
+  function productPhotos(product) {
+    return product?.images?.length ? product.images : product?.image ? [product.image] : [];
+  }
+
+  function productPhotoPath(value, id, { embedded = false, requireOrigin = false } = {}) {
+    if (typeof value !== 'string' || !value.trim()) return null;
+    const source = value.trim();
+    if (embedded && /^data:image\/(?:webp|png|jpeg|gif|avif);base64,[a-z\d+/]+={0,2}$/i.test(source)) return source;
+    if (/^https:\/\//.test(source)) {
+      try {
+        const url = new URL(source);
+        const project = window.FUAR_LIVE?.url || window.FUAR_SUPABASE?.url;
+        if (!/^[a-z\d-]+\.supabase\.co$/i.test(url.hostname) || url.port) return null;
+        if (project ? url.origin !== new URL(project).origin : requireOrigin) return null;
+        const folder = '/storage/v1/object/public/product-photos/';
+        if (url.href !== source || url.username || url.password || url.search || url.hash || !url.pathname.startsWith(`${folder}${id}/`)) return null;
+        const file = url.pathname.slice(folder.length + id.length + 1);
+        return /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}\.webp$/.test(file) ? url.href : null;
+      } catch { return null; }
+    }
+    if (/[?#]/.test(source) || !validateImage(source)) return null;
+    const local = decodeURIComponent(source.replace(/^(?:\.\/|\/)/, ''));
+    return local.length <= 2047 && /^assets\/[\p{L}\p{N}_ .()/+-]+\.(?:webp|png|jpe?g|gif|avif)$/iu.test(local) && !local.split('/').includes('') ? local : null;
   }
 
   function parseSource(source) {
@@ -96,8 +122,14 @@
       const price = Number(product.price);
       if (!Number.isFinite(price) || price < 0 || price > 1_000_000_000) throw new Error('Geçerli bir ürün fiyatı yazın.');
       if (!categoryIds.includes(product.category)) throw new Error('Bir ürün kategorisi seçin.');
-      if (!validateImage(product.image)) throw new Error('Görsel için assets/ yolu, HTTPS bağlantısı veya yüklenen fotoğraf kullanın.');
       const name = text(product.name, 'Ürün adı', 100);
+      if (product.images != null && (!Array.isArray(product.images) || product.images.length > maxProductPhotos)) {
+        throw new Error(`${name}: En fazla ${maxProductPhotos} fotoğraf ekleyebilirsiniz.`);
+      }
+      const photos = product.images?.length ? product.images.map(photo => productPhotoPath(photo, id, { embedded: true })) : [];
+      if (photos.some(photo => !photo) || new Set(photos).size !== photos.length || (!photos.length && !validateImage(product.image))) {
+        throw new Error(`${name}: Fotoğrafları kontrol edin. Yüklenen dosyaları veya assets/ altında bulunan fotoğrafları kullanın.`);
+      }
       if (Object.hasOwn(product, 'inStock') && typeof product.inStock !== 'boolean') throw new Error(`${name}: stok durumu geçersiz.`);
       const discount = {};
       if (product.discount != null) {
@@ -118,7 +150,8 @@
       }
       return {
         id, name, category: product.category, price: Math.round(price * 100) / 100,
-        image: product.image.trim(), alt: String(product.alt || name).slice(0, 200),
+        image: photos[0] ?? product.image.trim(), ...(photos.length ? { images: photos } : {}),
+        alt: String(product.alt || name).slice(0, 200),
         label: String(product.label || '').slice(0, 80),
         badge: badgeIds.includes(product.badge) ? product.badge : '',
         active: product.active !== false,
@@ -182,6 +215,80 @@
     for (const listener of listeners) listener(structuredClone(data));
   }
 
+  // Yeni katalog yayınlanınca cihazdaki eski taslak ne açılışı ne de kaydı engeller: silinmeden ayrı bir anahtara yedeklenir
+  // (en çok 3), sonra etkin taslak temizlenir. Yedeklenemezse (depolama dolu) etkin taslağa dokunulmaz ve archived:false döner.
+  const archiveKey = `${storageKey}:eski-taslaklar`;
+  function readArchive() {
+    try {
+      const list = JSON.parse(localStorage.getItem(archiveKey));
+      return Array.isArray(list) ? list.filter(item => item && typeof item.raw === 'string') : [];
+    } catch { return []; }
+  }
+  function writeArchive(list) {
+    if (list.length) localStorage.setItem(archiveKey, JSON.stringify(list));
+    else localStorage.removeItem(archiveKey);
+  }
+  function draftEntry(raw, info) {
+    let products = null;
+    try { products = normalize(JSON.parse(raw).data).products.length; } catch { /* Okunamayan taslak ham haliyle saklanır. */ }
+    return { archivedAt: new Date().toISOString(), baseRevision: info.baseRevision, updatedAt: info.updatedAt, products, raw };
+  }
+  function archiveStaleDraft(isRedundant) {
+    const none = { archived: false, dropped: false };
+    try {
+      const info = draftInfo();
+      if (!info.hasDraft || !info.stale) return none;
+      const raw = localStorage.getItem(storageKey);
+      if (typeof isRedundant === 'function') {
+        let saved = null;
+        try { saved = normalize(JSON.parse(raw).data); } catch { /* Okunamayan taslak gereksiz sayılmaz. */ }
+        if (saved && isRedundant(saved)) {
+          localStorage.removeItem(storageKey);
+          notify(read());
+          return { archived: false, dropped: true };
+        }
+      }
+      let list = [draftEntry(raw, info), ...readArchive()].slice(0, 3);
+      for (;;) {
+        try { writeArchive(list); break; }
+        catch { if (list.length <= 1) return none; list = list.slice(0, -1); }
+      }
+      localStorage.removeItem(storageKey);
+      notify(read());
+      return { archived: true, dropped: false };
+    } catch { return none; }
+  }
+  function archivedDrafts() {
+    return readArchive().map(({ archivedAt, baseRevision, updatedAt, products }, index) => ({ index, archivedAt, baseRevision, updatedAt, products }));
+  }
+  function archivedDraftRaw(index = 0) { return readArchive()[index]?.raw ?? null; }
+  function getArchivedDraft(index = 0) {
+    try {
+      const saved = JSON.parse(archivedDraftRaw(index));
+      return saved?.data ? normalize(saved.data) : null;
+    } catch { return null; }
+  }
+  function removeArchivedDraft(index = 0) {
+    const list = readArchive();
+    list.splice(index, 1);
+    try { writeArchive(list); } catch { /* Silinemezse yedek yerinde kalır. */ }
+  }
+  // Yedeği etkin taslak yapar. Etkin taslak varsa kaybolmasın diye önce yedeklere eklenir; hiçbir adımda veri silinmez.
+  function recoverArchivedDraft(index = 0) {
+    const list = readArchive();
+    const saved = list[index] && getArchivedDraft(index);
+    if (!saved) throw new Error('Yedeklenen taslak okunamadı; indirip saklayın.');
+    const current = localStorage.getItem(storageKey);
+    if (current !== null) {
+      try { writeArchive([draftEntry(current, draftInfo()), ...list].slice(0, 4)); }
+      catch { throw new Error('Tarayıcıda yer yok; önce eski taslağı indirin.'); }
+      index += 1;
+    }
+    const result = save(saved);
+    removeArchivedDraft(index);
+    return result;
+  }
+
   function save(data) {
     const clean = normalize(data);
     clean.updatedAt = new Date().toISOString();
@@ -203,6 +310,12 @@
 
   function exportSource(data) {
     const clean = normalize(data);
+    for (const product of clean.products) {
+      if (!product.image.startsWith('https:')) continue;
+      const fallback = defaultCatalog.products.find(item => item.id === product.id)?.image
+        || product.images?.find(photo => !photo.startsWith('https:'));
+      if (fallback) product.image = fallback;
+    }
     clean.revision = `catalog-${Date.now()}`;
     return `window.FUAR_CATALOG = ${JSON.stringify(clean, null, 2)};\n`;
   }
@@ -225,7 +338,8 @@
 
   window.FuarStore = Object.freeze({
     read, save, reset, exportSource, validateImage, normalize, formatPrice, assetUrl, orderUrl,
-    parseSource, draftInfo, getSavedDraft, rawSavedDraft, recoverSavedDraft, hasManagedRanking, bestsellerRank, homeOrder,
+    maxProductPhotos, productPhotos, productPhotoPath,
+    parseSource, draftInfo, getSavedDraft, rawSavedDraft, recoverSavedDraft, archiveStaleDraft, archivedDrafts, archivedDraftRaw, getArchivedDraft, removeArchivedDraft, recoverArchivedDraft, hasManagedRanking, bestsellerRank, homeOrder,
     defaults: () => structuredClone(defaultCatalog),
     subscribe(callback) { listeners.add(callback); return () => listeners.delete(callback); }
   });

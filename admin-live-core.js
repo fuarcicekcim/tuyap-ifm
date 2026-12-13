@@ -1,7 +1,7 @@
 // Yönetim paneli — canlı yayın çekirdeği (saf mantık: DOM ve ağ yok, Node'da test edilir).
 //
 // Model (PLAN.md "Adım 4 için kural"): fc_live_products'taki bir satır ürünün TAM canlı durumudur. Panel her yazmada
-// ürünün fiyat, stok, aktif, vitrin sırası, "en çok satan" sırası, rozet ve indirim alanlarını eksiksiz yazar.
+// ürünün fiyat, stok, aktif, vitrin sırası, "en çok satan" sırası, rozet, indirim ve destekleniyorsa fotoğraf alanlarını yazar.
 //
 // Panelde düzenlemeler tarayıcıdaki taslağa (localStorage) yazılır. Taslak ile canlı durum ayrışabileceği için
 // (başka cihazdan yapılan değişiklik) üç yönlü karşılaştırma yapılır:
@@ -21,7 +21,7 @@ export const money = (value) => `${MONEY.format(round2(value))} ₺`;
 // ---- Durum (bir ürünün canlı yönetilen alanları) ----------------------------------------------------------------
 
 // Panel ürününden durum çıkarır. `rank`: ürünün etkin "en çok satan" sırası (store.bestsellerRank sonucu).
-export function stateOf(product, rank = product?.bestsellerRank ?? null) {
+export function stateOf(product, rank = product?.bestsellerRank ?? null, images = undefined) {
   const d = product.discount ?? null;
   return {
     price: round2(product.price),
@@ -31,33 +31,37 @@ export function stateOf(product, rank = product?.bestsellerRank ?? null) {
     bestsellerRank: rank ?? null,
     badge: product.badge || '',
     discount: d ? { price: round2(d.price), previousPrice: round2(d.previousPrice), startsOn: d.startsOn, endsOn: d.endsOn } : null,
+    ...(images ? { images } : {}),
   };
 }
 
 // parseRow çıktısından (live-rules.js) durum. Bilinmeyen rozet kimliği '' sayılır (panel de aynısını yapar).
-export function stateOfRow(row, knownBadges = null) {
+export function stateOfRow(row, knownBadges = null, images = undefined) {
   return {
     price: round2(row.price), inStock: row.inStock, active: row.active, sortOrder: row.sortOrder ?? null,
     bestsellerRank: row.bestsellerRank ?? null,
     badge: !row.badge || (knownBadges && !knownBadges.has(row.badge)) ? '' : row.badge,
     discount: row.discount ? { price: round2(row.discount.price), previousPrice: round2(row.discount.previousPrice), startsOn: row.discount.startsOn, endsOn: row.discount.endsOn } : null,
+    ...(images ? { images } : {}),
   };
 }
 
 const canon = (s) => JSON.stringify([s.price, s.inStock, s.active, s.sortOrder ?? null, s.bestsellerRank ?? null, s.badge || '',
-  s.discount ? [s.discount.price, s.discount.previousPrice, s.discount.startsOn, s.discount.endsOn] : null]);
+  s.discount ? [s.discount.price, s.discount.previousPrice, s.discount.startsOn, s.discount.endsOn] : null, s.images ?? null]);
 export const sameState = (a, b) => canon(a) === canon(b);
+export const samePhotos = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 // İki (normalleştirilmiş) katalog içeriği, sürüm ve güncelleme damgası hariç, birebir aynı mı?
 export const sameCatalogContent = (a, b) => Boolean(a && b) && JSON.stringify({ ...a, revision: '', updatedAt: '' }) === JSON.stringify({ ...b, revision: '', updatedAt: '' });
 
 // Veritabanı satırı (tüm alanlar eksiksiz; updated_at/updated_by sunucuda damgalanır).
-export function stateToRow(id, s) {
+export function stateToRow(id, s, base = null) {
   return {
     product_id: id, price: s.price, in_stock: s.inStock, active: s.active, sort_order: s.sortOrder ?? null,
     bestseller_rank: s.bestsellerRank ?? null, badge: s.badge || '',
     discount_price: s.discount?.price ?? null, discount_previous: s.discount?.previousPrice ?? null,
     discount_starts_on: s.discount?.startsOn ?? null, discount_ends_on: s.discount?.endsOn ?? null,
+    ...(s.images ? { images: samePhotos(s.images, base?.images) ? null : s.images } : {}),
   };
 }
 
@@ -168,6 +172,11 @@ export function describeChange(from, to, ctx = {}) {
   if ((from.sortOrder ?? null) !== (to.sortOrder ?? null)) lines.push(`Vitrin sırası: ${from.sortOrder ?? 'otomatik'} → ${to.sortOrder ?? 'otomatik'}`);
   if ((from.bestsellerRank ?? null) !== (to.bestsellerRank ?? null)) lines.push(`En çok satan: ${from.bestsellerRank ? `${from.bestsellerRank}. sıra` : 'yok'} → ${to.bestsellerRank ? `${to.bestsellerRank}. sıra` : 'yok'}`);
   if ((from.badge || '') !== (to.badge || '')) lines.push(`Rozet: ${badge(from.badge)} → ${badge(to.badge)}`);
+  if (!samePhotos(from.images, to.images)) {
+    if (from.images?.length !== to.images?.length) lines.push(`Galeri: ${from.images?.length ?? 0} → ${to.images?.length ?? 0} fotoğraf`);
+    else lines.push('Galeri: fotoğraflar veya gösterim sırası değişti');
+    if (from.images?.[0] !== to.images?.[0]) lines.push('Kapak fotoğrafı değişti');
+  }
   const fd = from.discount; const td = to.discount;
   if (JSON.stringify(fd) !== JSON.stringify(td)) {
     if (!fd) lines.push(`İndirim: yok → ${discountText(td)}`);
@@ -180,7 +189,7 @@ export function describeChange(from, to, ctx = {}) {
 // ---- Taslağa uygulama -----------------------------------------------------------------------------------------------
 
 // Canlı durumu panel ürününe işler (yerinde). "En çok satan" sırası için sahip anahtar her zaman yazılır (yönetilen sıralama).
-export function applyStateToProduct(product, s) {
+export function applyStateToProduct(product, s, { includePhotos = true } = {}) {
   product.price = s.price;
   if (s.inStock) delete product.inStock; else product.inStock = false;
   product.active = s.active;
@@ -188,6 +197,13 @@ export function applyStateToProduct(product, s) {
   product.bestsellerRank = s.bestsellerRank;
   product.badge = s.badge;
   if (s.discount) product.discount = { ...s.discount }; else delete product.discount;
+  if (includePhotos && s.images?.length) {
+    const current = product.images?.length ? product.images : [product.image];
+    if (!samePhotos(current.map(photo => photo.replace(/^(?:\.\/|\/)?assets\//, '/assets/')), s.images)) {
+      product.image = s.images[0];
+      product.images = [...s.images];
+    }
+  }
   return product;
 }
 

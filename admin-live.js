@@ -1,11 +1,12 @@
 // Yönetim paneli — canlı yayın katmanı (arayüz + Supabase). Mantık admin-live-core.js'te, satır doğrulama live-rules.js'te.
 //
 // Panelde yapılan düzenlemeler eskisi gibi bu cihazdaki taslağa yazılır. "Canlıya al", taslaktaki fiyat/stok/aç-kapat/sıralama/
-// rozet/indirim değişikliklerini TEK istekte (atomik) Supabase'teki fc_live_products tablosuna yazar; site bu tabloyu okuyup
+// rozet/indirim/fotoğraf değişikliklerini TEK istekte (atomik) Supabase'teki fc_live_products tablosuna yazar; site bu tabloyu okuyup
 // yükleme yapmadan güncellenir. Yazma yetkisini veritabanı verir (RLS: yalnız aktif owner/admin); buradaki kontroller kullanım kolaylığıdır.
 // Bayrak: VITE_LIVE_CATALOG_ENABLED (supabase-config.js → window.FUAR_LIVE). Kapalıysa bu dosya hiçbir şey yapmaz.
-import { parseRow, parseRows, LIVE_SELECT } from './live-rules.js?v=1';
-import * as core from './admin-live-core.js?v=2';
+import { parseRow, parseRows, LIVE_SELECT, LIVE_PHOTO_SELECT, isMissingPhotoColumn } from './live-rules.js?v=2';
+import { liveProductPhotos, PRODUCT_PHOTO_BUCKET } from './product-photos.js';
+import * as core from './admin-live-core.js?v=3';
 
 const cfg = window.FUAR_LIVE;
 const store = window.FuarStore;
@@ -22,9 +23,10 @@ if (cfg?.enabled && store && pricing && $('live-bar')) init();
 
 function init() {
   let client = null;
+  const photoOrigin = new URL(cfg.url).origin;
   const state = {
     user: null, rows: null, updatedAt: new Map(), loadedAt: '', busy: false, error: '', items: [], snap: null,
-    mode: 'review', undo: [], lastPublish: readJson(LAST_KEY),
+    mode: 'review', undo: [], lastPublish: readJson(LAST_KEY), photoSchema: false,
   };
 
   // ---- Yardımcılar ---------------------------------------------------------------------------------------------------
@@ -92,10 +94,21 @@ function init() {
   }
 
   // ---- Taban (taslağın son eşitlendiği canlı durum) --------------------------------------------------------------------
-  function readBaseline() {
+  function rawBaseline() {
     const saved = readJson(BASELINE_KEY);
-    if (saved?.rev === store.defaults().revision && saved.states && typeof saved.states === 'object') return new Map(Object.entries(saved.states));
+    if (saved?.rev === store.defaults().revision && saved.states && typeof saved.states === 'object') {
+      return new Map(Object.entries(saved.states).filter(([, value]) => value && typeof value === 'object'));
+    }
     return new Map();
+  }
+  function restoredState(id, value) {
+    const { images, ...rest } = value;
+    const base = state.snap?.staticStates.get(id)?.images;
+    if (!state.photoSchema || !base) return rest;
+    return { ...rest, images: liveProductPhotos(images, id, photoOrigin) || base };
+  }
+  function readBaseline() {
+    return new Map([...rawBaseline()].map(([id, value]) => [id, restoredState(id, value)]));
   }
   function writeBaseline(map) {
     writeJson(BASELINE_KEY, { rev: store.defaults().revision, states: Object.fromEntries(map) });
@@ -105,8 +118,13 @@ function init() {
   function snapshot() {
     const stat = store.defaults();
     const draft = store.read();
-    const staticStates = new Map(stat.products.map((product) => [product.id, core.stateOf(product, store.bestsellerRank(product, stat))]));
-    const draftStates = new Map(draft.products.map((product) => [product.id, core.stateOf(product, store.bestsellerRank(product, draft))]));
+    const saved = state.photoSchema ? rawBaseline() : new Map();
+    const photos = product => state.photoSchema ? liveProductPhotos(store.productPhotos(product), product.id, photoOrigin) : null;
+    const staticStates = new Map(stat.products.map((product) => [product.id, core.stateOf(product, store.bestsellerRank(product, stat), photos(product))]));
+    const draftStates = new Map(draft.products.map((product) => {
+      const images = photos(product) || liveProductPhotos(saved.get(product.id)?.images, product.id, photoOrigin) || staticStates.get(product.id)?.images;
+      return [product.id, core.stateOf(product, store.bestsellerRank(product, draft), images)];
+    }));
     return {
       stat, draft, staticStates, draftStates,
       ids: draft.products.filter((product) => staticStates.has(product.id)).map((product) => product.id),
@@ -117,11 +135,16 @@ function init() {
     };
   }
 
+  function liveStateOf(id, row, knownBadges) {
+    const images = state.photoSchema ? (row.images || state.snap.staticStates.get(id)?.images) : null;
+    return core.stateOfRow(row, knownBadges, images);
+  }
+
   // Satırı olmayan ürün statik değerinde kalır; satırı olan ürün satırdaki değerdedir.
   function effectiveLive(snap) {
     const live = new Map(snap.staticStates);
     const known = new Set(snap.badges.keys());
-    for (const [id, row] of state.rows ?? []) if (live.has(id)) live.set(id, core.stateOfRow(row, known));
+    for (const [id, row] of state.rows ?? []) if (live.has(id)) live.set(id, liveStateOf(id, row, known));
     return live;
   }
 
@@ -140,7 +163,11 @@ function init() {
   function adoptIntoDraft(adopts) {
     if (!adopts.size) return;
     const next = store.read();
-    for (const product of next.products) if (adopts.has(product.id)) core.applyStateToProduct(product, adopts.get(product.id));
+    for (const product of next.products) {
+      if (!adopts.has(product.id)) continue;
+      const includePhotos = Boolean(liveProductPhotos(store.productPhotos(product), product.id, photoOrigin));
+      core.applyStateToProduct(product, adopts.get(product.id), { includePhotos });
+    }
     window.__fuarLiveWriting = true;
     try { store.save(next); }
     finally { window.__fuarLiveWriting = false; }
@@ -175,10 +202,15 @@ function init() {
   }
 
   async function fetchLive() {
-    const { data, error } = await sb().from('fc_live_products').select(LIVE_SELECT).limit(1000);
+    const table = () => sb().from('fc_live_products');
+    let { data, error } = await table().select(LIVE_PHOTO_SELECT).limit(1000);
+    if (isMissingPhotoColumn(error)) {
+      ({ data, error } = await table().select(LIVE_SELECT).limit(1000));
+      if (!error) state.photoSchema = false;
+    } else if (!error) state.photoSchema = true;
     if (error) throw error;
     if (!Array.isArray(data)) throw userError('Canlı katalog yanıtı doğrulanamadı.', 'other');
-    state.rows = parseRows(data, pricing);
+    state.rows = parseRows(data, pricing, photoOrigin);
     state.updatedAt = new Map(data.filter((row) => row && typeof row.product_id === 'string').map((row) => [row.product_id, row.updated_at]));
     state.loadedAt = new Date().toISOString();
     replan();
@@ -187,6 +219,41 @@ function init() {
   async function refresh({ adopt = true } = {}) {
     await fetchLive();
     if (adopt) syncDraftWithLive();
+  }
+
+  function canUploadPhotos(id) {
+    return Boolean(id && (auth?.enabled || state.user) && store.defaults().products.some(product => product.id === id));
+  }
+
+  async function uploadPhotos(id, images, isCurrent) {
+    if (!canUploadPhotos(id)) throw new Error('Fotoğraf yüklemek için canlı yayın oturumunu yenileyin.');
+    if (!state.user) await verifyRole();
+    if (!state.rows) await fetchLive();
+    if (!state.photoSchema) return images;
+    const bucket = sb().storage.from(PRODUCT_PHOTO_BUCKET);
+    const paths = [];
+    for (const image of images) {
+      if (!isCurrent()) break;
+      if (!image.startsWith('data:')) { paths.push(image); continue; }
+      const blob = await (await fetch(image)).blob();
+      if (blob.type !== 'image/webp' || !blob.size || blob.size > 5 * 1024 * 1024) throw new Error('Hazırlanan fotoğraf WebP olmalı ve 5 MB sınırını aşmamalı.');
+      const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()));
+      // Aynı dosyanın yeniden denenmesi veya tekrar yüklenmesi aynı nesneyi kullanır.
+      digest[6] = (digest[6] & 0x0f) | 0x80;
+      digest[8] = (digest[8] & 0x3f) | 0x80;
+      const hex = [...digest.slice(0, 16)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+      const key = `${id}/${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}.webp`;
+      if (!isCurrent()) break;
+      const { error } = await bucket.upload(key, blob, { contentType: 'image/webp', cacheControl: '31536000' });
+      if (error && String(error.statusCode) !== '409' && !/already exists/i.test(error.message || '')) {
+        throw new Error('Fotoğraf sunucuya yüklenemedi. Canlı yayın bağlantısını yenileyip tekrar deneyin.');
+      }
+      paths.push(bucket.getPublicUrl(key).data.publicUrl);
+    }
+    if (!isCurrent()) return [];
+    const photos = liveProductPhotos(paths, id, photoOrigin);
+    if (!photos) throw new Error('Fotoğraf bağlantıları doğrulanamadı. Aynı fotoğrafı listeden kaldırıp tekrar deneyin.');
+    return photos;
   }
 
   function dropSession(message) {
@@ -349,7 +416,7 @@ function init() {
 
   // Yazma + doğrulama + taslak/taban güncellemesi. writes/adopts: Map<id, durum>.
   async function writeAndVerify({ writes, adopts, baseline, baselineBefore, items, undoOf = null }) {
-    const rows = [...writes].map(([id, value]) => core.stateToRow(id, value));
+    const rows = [...writes].map(([id, value]) => core.stateToRow(id, value, state.snap.staticStates.get(id)));
     if (rows.length) {
       writeBaseline(baselineBefore);
       const { error } = await sb().from('fc_live_products').upsert(rows, { onConflict: 'product_id' });
@@ -364,7 +431,7 @@ function init() {
         const known = new Set(state.snap.badges.keys());
         for (const [id, wanted] of writes) {
           const row = state.rows.get(id);
-          if (!row || !core.sameState(core.stateOfRow(row, known), wanted)) verified = false;
+          if (!row || !core.sameState(liveStateOf(id, row, known), wanted)) verified = false;
         }
       } catch { verified = false; }
     }
@@ -432,7 +499,8 @@ function init() {
       if (state.error) return;
       const live = effectiveLive(state.snap);
       const eligible = []; const skipped = [];
-      for (const entry of state.lastPublish?.items ?? []) {
+      for (const saved of state.lastPublish?.items ?? []) {
+        const entry = { id: saved.id, before: restoredState(saved.id, saved.before), after: restoredState(saved.id, saved.after) };
         // Yalnız canlı hâlâ o yayının sonucuysa ve taslakta sonradan değişiklik yoksa geri alınır.
         const ok = live.has(entry.id) && core.sameState(live.get(entry.id), entry.after) && state.snap.draftStates.has(entry.id) && core.sameState(state.snap.draftStates.get(entry.id), entry.after);
         (ok ? eligible : skipped).push(entry);
@@ -590,7 +658,16 @@ function init() {
     // admin.js'in "taslağa kaydedildi" iletisine eklenen ipucu (canlı yayın kapalıysa null).
     hint: () => (state.user ? 'Taslağa kaydedildi. Vitrinde görünmesi için “Canlıya al”a basın.' : 'Bu cihazdaki taslağa kaydedildi; canlı yayın için giriş yapın.'),
     // Katalog durum kartındaki "yayımlanmadı" açıklamasının canlı yayın açıkken doğru hâli.
-    catalogNote: 'Düzenlemeler tarayıcıda saklanıyor. Fiyat, stok, sıra, rozet ve indirim “Canlıya al” ile vitrine gider; ad, fotoğraf ve yeni ürün yayın turu ister.',
+    get catalogNote() {
+      return state.photoSchema
+        ? 'Fiyat, stok, sıra, rozet, indirim ve mevcut ürün fotoğrafları “Canlıya al” ile vitrine gider. Ürün adı ve yeni ürün için yayın turu gerekir.'
+        : 'Fiyat, stok, sıra, rozet ve indirim “Canlıya al” ile vitrine gider. Ürün fotoğrafları katalog taslağına eklenir.';
+    },
+    canUploadPhotos, uploadPhotos,
+    photoNote(id) {
+      if (id && !state.photoSchema && state.user && state.rows) return 'Canlı fotoğraf yükleme henüz etkin değil. Eklediğiniz fotoğraflar katalog taslağına kaydedilir.';
+      return '';
+    },
   });
 
   if (auth?.enabled) $('live-remember').closest('label').hidden = true;

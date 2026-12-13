@@ -64,14 +64,66 @@ export const CATEGORY_COPY = {
   },
 };
 
-export const thumb = (img, w = 400) => img.replace(/\.(?:webp|png|jpe?g|gif|avif)$/i, `-${w}.webp`);
-const fuarImg = (p) => p.fuarImage;
+export const thumb = (img, w = 400) => img.startsWith('/assets/')
+  ? img.replace(/\.(?:webp|png|jpe?g|gif|avif)$/i, `-${w}.webp`)
+  : img;
+
+// Ürün sayfası galerisi yalnızca ürüne eklenen fotoğrafları gösterir (ilki kapak); temsili/üretilmiş fuar görünümü artık eklenmez.
+function productPhotos(p) {
+  const images = p.images?.length ? p.images : [p.image];
+  const sources = new Map(images.map((src) => [new URL(src, SITE.url).href, src]));
+  return [...sources.values()].map((src, index) => ({
+    src,
+    preview: src,
+    alt: src === (p.baseImage || p.image) ? p.alt : `${p.name} · Fotoğraf ${index + 1}`,
+    caption: '',
+  }));
+}
+
+function productGallery(p, photos) {
+  const [first] = photos;
+  return `
+    <div class="pdp__gallery" data-product-gallery="${esc(p.id)}" data-product-name="${esc(p.name)}" data-base-image="${esc(p.baseImage || p.image)}" data-base-alt="${esc(p.alt)}" role="group" aria-label="Ürün fotoğrafları">
+      <div class="pdp__thumbs" data-gallery-thumbs role="group" aria-label="Fotoğraf seçin"${photos.length > 1 ? '' : ' hidden'}>
+        ${photos.map(({ src, preview, alt, caption }, index) => `<a class="pdp__thumb" href="${esc(src)}" data-gallery-photo data-alt="${esc(alt)}" data-caption="${esc(caption)}" aria-label="${esc(caption || `Fotoğraf ${index + 1}`)}"${index === 0 ? ' aria-current="true"' : ''}><img src="${esc(preview)}" width="64" height="64" alt="" loading="lazy" decoding="async"></a>`).join('')}
+      </div>
+      <figure class="pdp__main">
+        <a class="pdp__main-link" data-gallery-open href="${esc(first.src)}" aria-label="${esc(`Fotoğrafı büyüt: ${first.alt}`)}">
+          <img src="${esc(first.src)}" width="800" height="1200" alt="${esc(first.alt)}" fetchpriority="high" decoding="async">
+          <span class="pdp__expand" aria-hidden="true">${icon('maximize-2')}</span>
+        </a>
+        <figcaption class="pdp__caption" data-gallery-caption${first.caption ? '' : ' hidden'}>${esc(first.caption)}</figcaption>
+      </figure>
+      <p class="sr-only" role="status" data-gallery-status></p>
+    </div>
+    <dialog class="pdp-viewer" data-gallery-dialog data-lenis-prevent aria-labelledby="product-viewer-title">
+      <div class="pdp-viewer__layout">
+        <div class="pdp-viewer__toolbar">
+          <h2 id="product-viewer-title">${esc(p.name)} <span class="sr-only">fotoğrafları</span></h2>
+          <p class="pdp-viewer__count" role="status" data-gallery-count></p>
+          <button class="pdp-viewer__control" type="button" data-gallery-zoom aria-label="Fotoğrafı yakınlaştır">
+            <span data-gallery-zoom-in>${icon('zoom-in')}</span><span data-gallery-zoom-out hidden>${icon('zoom-out')}</span>
+          </button>
+          <button class="pdp-viewer__control" type="button" data-gallery-close aria-label="Fotoğraf galerisini kapat" autofocus>${icon('x')}</button>
+        </div>
+        <figure class="pdp-viewer__stage">
+          <div class="pdp-viewer__viewport" data-gallery-viewport aria-label="Büyütülmüş fotoğraf">
+            <img data-gallery-viewer-image alt="" draggable="false">
+          </div>
+          <button class="pdp-viewer__control pdp-viewer__prev" type="button" data-gallery-prev aria-label="Önceki fotoğraf">${icon('chevron-left')}</button>
+          <button class="pdp-viewer__control pdp-viewer__next" type="button" data-gallery-next aria-label="Sonraki fotoğraf">${icon('chevron-right')}</button>
+          <figcaption class="pdp__caption" data-gallery-viewer-caption hidden></figcaption>
+        </figure>
+        <div class="pdp__thumbs pdp-viewer__thumbs" role="group" aria-label="Fotoğraf seçin" data-gallery-viewer-thumbs></div>
+      </div>
+    </dialog>`;
+}
 
 export function card(p, i = 9) {
   return `
 <article class="card${i === 0 ? ' card--feature' : ''}" data-product-id="${p.id}" data-cat="${p.category}"${p.vip ? ' data-vip' : ''}${p.badgeId === 'best-seller' ? ` data-best="${p.bestsellerRank ?? 50}"` : ''}${p.inStock === false ? ' data-oos' : ''}>
   <a class="card__media" href="${p.page}" tabindex="-1" aria-hidden="true">
-    <img src="${thumb(p.image)}" srcset="${thumb(p.image)} 400w, ${p.image} 800w" sizes="(min-width: 1024px) ${i === 0 ? '46vw' : '22vw'}, (min-width: 768px) 30vw, 46vw" width="800" height="1200" alt="${esc(p.alt)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async">
+    <img src="${esc(thumb(p.image))}"${thumb(p.image) !== p.image ? ` srcset="${esc(thumb(p.image))} 400w, ${esc(p.image)} 800w" sizes="(min-width: 1024px) ${i === 0 ? '46vw' : '22vw'}, (min-width: 768px) 30vw, 46vw"` : ''} width="800" height="1200" alt="${esc(p.image === p.baseImage ? p.alt : p.name)}" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async">
     ${p.badgeId === 'best-seller' ? awardBadge({ rank: p.bestsellerRank }) : p.badge ? `<span class="card__badge">${esc(p.badge)}</span>` : ''}
     ${renderDiscountRibbon(p)}
   </a>
@@ -118,6 +170,7 @@ export function productPage(p, catalog) {
   const cat = CATEGORIES.find((c) => c.id === p.category);
   const copy = CATEGORY_COPY[p.category];
   const own = PRODUCT_COPY[p.id];
+  const photos = productPhotos(p);
   const related = relatedProducts(p, catalog);
   const crumbs = [['Ana sayfa', '/'], [cat.name, `/kategori/${cat.slug}.html`], [p.name, p.page]];
   const long = `${p.name} | ${cat.name} | Fuar Çiçekçim`;
@@ -132,7 +185,7 @@ export function productPage(p, catalog) {
     '@type': 'Product',
     '@id': `${abs(p.page)}#urun`,
     name: p.name,
-    image: [abs(p.image), ...(fuarImg(p) ? [abs(fuarImg(p))] : [])],
+    image: photos.map(({ src }) => new URL(src, SITE.url).href),
     description: own || `${p.name} (${cat.name}). ${tier(p.basePrice)} TÜYAP ve İFM’de standa teslim.`,
     category: cat.name,
     sku: p.id,
@@ -153,10 +206,7 @@ export function productPage(p, catalog) {
   const body = `
 <section class="pdp">
   <div class="wrap pdp__grid">
-    <div class="pdp__gallery">
-      <figure class="pdp__main"><img src="${p.image}" width="800" height="1200" alt="${esc(p.alt)}" fetchpriority="high" decoding="async"></figure>
-      ${fuarImg(p) ? `<figure class="pdp__alt"><img src="${thumb(fuarImg(p), 600)}" srcset="${thumb(fuarImg(p), 600)} 600w, ${fuarImg(p)} 1000w" sizes="(min-width: 1024px) 25vw, 50vw" width="1000" height="1500" alt="${esc(p.name)} örnek firma şeridiyle temsili fuar standı görünümü" loading="lazy" decoding="async"><figcaption>Temsili fuar görünümü · Şeritteki firma adı örnektir</figcaption></figure>` : ''}
-    </div>
+    ${productGallery(p, photos)}
     <div class="pdp__info">
       ${breadcrumbs(crumbs)}
       ${p.badgeId === 'best-seller' ? `<div class="pdp__award">${awardBadge({ size: 'lg', rank: p.bestsellerRank })}</div>` : ''}
@@ -184,7 +234,7 @@ export function productPage(p, catalog) {
   return page({
     path: p.page, title, description, ogImage: shareImg,
     productOrder: available ? { id: p.id, whatsappUrl } : undefined,
-    preload: `<link rel="preload" as="image" href="${p.image}" fetchpriority="high">`,
+    preload: `<link rel="preload" as="image" href="${esc(p.image)}" fetchpriority="high">`,
     jsonld: graph(productNode, breadcrumbNode(crumbs)),
     body,
   });

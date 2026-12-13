@@ -33,7 +33,7 @@ function pkgCard(pkg, byId) {
 <article class="pkg${pkg.recommended ? ' pkg--rec' : ''}" id="${pkg.id}" data-reveal>
   ${pkg.recommended ? '<p class="pkg__flag">Önerimiz</p>' : ''}
   <div class="pkg__media" aria-hidden="true">
-    ${items.slice(0, 3).map(({ p }, i) => `<img src="${thumb(p.image)}" width="400" height="600" alt="" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async">`).join('')}
+    ${items.slice(0, 3).map(({ p }, i) => `<img src="${esc(thumb(p.image))}" data-cover-product="${p.id}" width="400" height="600" alt="" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async">`).join('')}
   </div>
   <div class="pkg__body">
     <p class="pkg__count">${count} ürün · tek kurulum</p>

@@ -113,6 +113,9 @@ function fairOffer() {
 </aside>`;
 }
 
+// Sekme çipindeki ürün sayısı: derlemede katalogdan, sayfada ise aramaya göre catalog.js yeniden hesaplar.
+const tabCount = (list, id) => (id === 'all' ? list.length : id === 'vip' ? list.filter((p) => p.vip).length : list.filter((p) => p.category === id).length);
+
 function products(catalog) {
   const tabs = [['all', 'Tümü'], ...CATEGORIES.map((c) => [c.id, c.name]), ['vip', 'VİP']];
   return `
@@ -120,14 +123,29 @@ function products(catalog) {
   ${fairOffer()}
   <div class="wrap">
     <h2 class="sr-only" id="urunler-baslik">Fuar çiçekleri ve fiyatları</h2>
-    <div class="products__bar">
-      <div class="filters" role="tablist" aria-label="Kategoriye göre filtrele">
-        ${tabs.map(([id, name], i) => `<button class="filters__tab" type="button" role="tab" aria-selected="${i === 0}" data-filter="${id}">${esc(name)}</button>`).join('')}
+    <div class="catalog-bar">
+      <form class="catalog-search" role="search" action="#urunler" data-search-form>
+        <label class="sr-only" for="urun-ara">Ürün ara</label>
+        ${icon('search', 'icon catalog-search__icon')}
+        <input class="catalog-search__input" id="urun-ara" type="search" name="q" placeholder="Ürün ara: Benjamin, orkide, yucca…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="60" data-search>
+        <button class="catalog-search__clear" type="button" aria-label="Aramayı temizle" data-search-clear hidden>${icon('x')}</button>
+      </form>
+      <a class="strip__link catalog-bar__guide" href="/fuar-cicekcisi.html">Fuar çiçeği seçimi ve sipariş rehberi ${icon('arrow-up-right')}</a>
+      <div class="filters" role="group" aria-label="Kategoriye göre filtrele">
+        ${tabs.map(([id, name], i) => `<button class="filters__tab" type="button" aria-pressed="${i === 0}" data-filter="${id}"><span>${esc(name)}</span><span class="filters__count" data-count>${tabCount(catalog.products, id)}</span></button>`).join('')}
       </div>
-      <a class="strip__link" href="/fuar-cicekcisi.html">Fuar çiçeği seçimi ve sipariş rehberi ${icon('arrow-up-right')}</a>
+      <p class="catalog-status" role="status" aria-live="polite" data-search-status></p>
     </div>
     <div class="grid" data-grid>
       ${stockLast(homeProductOrder(catalog.products)).map(card).join('')}
+    </div>
+    <div class="catalog-empty" data-search-empty hidden>
+      <p class="catalog-empty__title" data-empty-title></p>
+      <p class="catalog-empty__text">Yazımı değiştirmeyi deneyebilir ya da tüm ürünlere göz atabilirsiniz. Aradığınız çiçek listede yoksa WhatsApp’tan yazın, size yardımcı olalım.</p>
+      <div class="catalog-empty__actions">
+        <button class="btn" type="button" data-search-reset>Tüm ürünleri göster</button>
+        <a class="btn btn--wa" href="${waLink('Merhaba, sitede aradığım çiçeği bulamadım, yardımcı olur musunuz?')}" target="_blank" rel="noopener" data-track="whatsapp_click" data-track-location="catalog-empty">${icon('message-circle')}WhatsApp’tan sorun</a>
+      </div>
     </div>
     <div class="grid-more"><button class="btn btn--ghost" type="button" data-more hidden>Daha fazla göster</button></div>
     ${trust('card')}

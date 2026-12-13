@@ -70,7 +70,7 @@ export function productStrip(products, { id, title = 'Standa en çok yakışanla
       ${products.map((p) => `
       <article class="mini" data-product-id="${p.id}">
         <a class="mini__media" href="${p.page}">
-          <img src="${p.image}" width="800" height="1200" alt="${esc(p.alt)}" loading="lazy" decoding="async">
+          <img src="${esc(p.image)}" width="800" height="1200" alt="${esc(p.image === p.baseImage ? p.alt : p.name)}" loading="lazy" decoding="async">
           ${p.badgeId === 'best-seller' ? awardBadge({ rank: p.bestsellerRank }) : ''}
           ${renderDiscountRibbon(p)}
         </a>

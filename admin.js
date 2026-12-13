@@ -19,7 +19,8 @@
     settings: ['Fuar & İletişim Ayarları', 'Merkezi proje ayarlarının salt okunur özeti.'],
   };
   let data;
-  let selectedImage = '';
+  let selectedImages = [];
+  let previewedImage = '';
   let imageVersion = 0;
   let editingSnapshot = '';
   let toastTimer;
@@ -54,6 +55,15 @@
     delete clean.revision;
     delete clean.updatedAt;
     return JSON.stringify(clean);
+  }
+
+  // Yeni katalog yayınlanınca cihazdaki eski taslak panelin açılmasını ve kaydı engellemesin: silinmeden yedeklenir, panel güncel
+  // katalogla açılır. Taslak güncel katalogla zaten aynıysa (her şey yayınlanmışsa) yedeklenmeden silinir.
+  let staleArchived = false;
+  function archiveStaleDraft() {
+    const result = store.archiveStaleDraft?.(saved => content(saved) === content(store.defaults()));
+    if (result?.archived) staleArchived = true;
+    return Boolean(result?.archived || result?.dropped);
   }
 
   function orderedProducts(catalog) {
@@ -158,6 +168,39 @@
       actions.append(backup, recover);
       area?.append(actions);
     }
+    for (const item of store.archivedDrafts?.() || []) {
+      const card = node('article', 'readiness-item archived-draft');
+      card.append(
+        node('span', 'readiness-title', 'Yedeklenen eski taslak'),
+        node('strong', 'readiness-value', `${item.products == null ? 'Okunamayan taslak' : `${item.products} ürün`} · ${timestamp(item.updatedAt || item.archivedAt)}`),
+        node('p', 'readiness-note', 'Yeni katalog yayınlandığı için kenara alındı; vitrin etkilenmez. İsterseniz indirin veya geri getirin.'),
+      );
+      const actions = node('div', 'draft-recovery');
+      const backup = node('button', 'admin-button admin-button--quiet', 'İndir');
+      backup.type = 'button';
+      backup.onclick = () => {
+        const savedDraft = store.getArchivedDraft?.(item.index);
+        if (savedDraft) download(JSON.stringify(savedDraft, null, 2), 'fuar-eski-taslak.json');
+        else download(store.archivedDraftRaw?.(item.index) || '', 'fuar-okunamayan-taslak.txt', 'text/plain;charset=utf-8');
+      };
+      const restore = node('button', 'admin-button admin-button--primary', 'Geri getir');
+      restore.type = 'button';
+      restore.onclick = () => requestConfirmation('Eski taslağı geri getir', 'Taslak, yeni kataloğun üzerine açılır; yeni katalogdan sonra yapılan değişiklikler içinde olmayabilir. Şu anki düzenlemeleriniz (varsa) yedeğe alınır. Yayınlamadan önce gözden geçirin.', 'Geri getir', () => {
+        try { writing = true; data = store.recoverArchivedDraft(item.index); render(); notify('Eski taslak bu cihazda geri getirildi. Vitrin değişmedi.'); }
+        catch (error) { notify(error.message, true); }
+        finally { writing = false; }
+      });
+      const remove = node('button', 'admin-button admin-button--quiet', 'Sil');
+      remove.type = 'button';
+      remove.onclick = () => requestConfirmation('Yedeği sil', 'Bu eski taslak bu cihazdan kalıcı olarak silinir. Önce indirmek isteyebilirsiniz.', 'Yedeği sil', () => {
+        store.removeArchivedDraft?.(item.index);
+        render();
+        notify('Eski taslak yedeği silindi.');
+      });
+      actions.append(backup, restore, remove);
+      card.append(actions);
+      area?.append(card);
+    }
     const downloadServer = get('download-server-draft-button');
     if (downloadServer) downloadServer.disabled = localPreview;
     const saveServer = get('publish-server-button');
@@ -199,7 +242,7 @@
   }
 
   function editorValue() {
-    return JSON.stringify({ fields: Array.from(get('product-form').elements).filter(el => el.id && !['product-file', 'product-id'].includes(el.id) && !['submit', 'button'].includes(el.type) && (!el.closest('#product-discount-fields') || get('product-discount-enabled').checked)).map(el => [el.id, el.type === 'checkbox' ? el.checked : el.value]), selectedImage });
+    return JSON.stringify({ fields: Array.from(get('product-form').elements).filter(el => el.id && !['product-file', 'product-id'].includes(el.id) && !['submit', 'button'].includes(el.type) && (!el.closest('#product-discount-fields') || get('product-discount-enabled').checked)).map(el => [el.id, el.type === 'checkbox' ? el.checked : el.value]), selectedImages });
   }
 
   function node(tag, className = '', text = '') {
@@ -532,7 +575,7 @@
   }
 
   function commit(next, message) {
-    if (store.draftInfo?.().stale) throw new Error('Önce önceki taslağınızı indirin veya Genel Bakış bölümünden kurtarın.');
+    if (store.draftInfo?.().stale && !archiveStaleDraft()) throw new Error('Eski taslak bu cihazda yedeklenemedi (depolama dolu olabilir). Genel Bakış bölümünden eski taslağı indirin, sonra yeniden deneyin.');
     writing = true;
     try { data = store.save(next); }
     finally { writing = false; }
@@ -546,7 +589,7 @@
     const img = node('img', className);
     img.alt = product.alt || product.name;
     img.loading = 'lazy';
-    img.src = store.assetUrl(product.image);
+    img.src = store.assetUrl(store.productPhotos(product)[0]);
     img.addEventListener('error', () => { img.src = './assets/brand-plant-crest.png'; }, { once: true });
     return img;
   }
@@ -831,8 +874,13 @@
   }
 
   function showDashboard() {
+    archiveStaleDraft();
     data = store.read();
     render();
+    if (staleArchived) {
+      staleArchived = false;
+      notify('Eski sürümden kalan taslağınız yedeklendi; panel güncel katalogla açıldı. Genel Bakış’tan indirebilir veya geri getirebilirsiniz.');
+    }
     get('lock-screen').hidden = true;
     get('dashboard').hidden = false;
     get('dashboard').classList.add('is-entering');
@@ -898,12 +946,116 @@
     return { status: 'unavailable', message: `Bu ortamda giriş doğrulanamıyor. Sunucuda PHP ve config.php gerekir. (Sunucu yanıtı: ${response.status})` };
   }
 
-  function previewImage(src) {
-    const valid = store.validateImage(src);
-    get('product-preview').hidden = !valid;
-    get('product-preview-empty').hidden = valid;
-    if (valid) get('product-preview').src = store.assetUrl(src);
-    else get('product-preview').removeAttribute('src');
+  function renderImageEditor(focusIndex = null, focusAction = 'preview') {
+    const list = get('product-images');
+    const image = get('product-preview');
+    const placeholder = get('product-preview-empty');
+    if (!selectedImages.includes(previewedImage)) previewedImage = selectedImages[0] || '';
+    const src = previewedImage ? store.assetUrl(previewedImage) : '';
+    if (src && src !== image.src) {
+      image.hidden = false;
+      placeholder.hidden = true;
+      image.src = src;
+    }
+    if (!src) {
+      image.removeAttribute('src');
+      image.hidden = true;
+      placeholder.hidden = false;
+      get('product-preview-message').textContent = 'Fotoğraf önizlemesi';
+    }
+
+    const caption = get('product-preview-caption');
+    const position = selectedImages.indexOf(previewedImage);
+    caption.textContent = position === 0 ? 'Kapak fotoğrafı — vitrinde bu görünür' : position > 0 ? `${position + 1}. fotoğraf — kapak değil` : '';
+    caption.classList.toggle('is-cover', position === 0);
+    list.replaceChildren();
+    get('product-gallery-editor').hidden = selectedImages.length === 0;
+    selectedImages.forEach((path, index) => {
+      const label = `${index + 1}. fotoğraf`;
+      const chosen = path === previewedImage;
+      const row = node('li', `product-image-item${chosen ? ' is-previewed' : ''}`);
+      const select = node('button', 'product-image-select');
+      select.type = 'button';
+      select.dataset.imageAction = 'preview';
+      select.setAttribute('aria-pressed', String(chosen));
+      select.setAttribute('aria-label', index === 0 ? 'Kapak fotoğrafını göster' : `Fotoğrafı göster (${index + 1})`);
+      const thumb = node('img');
+      thumb.alt = '';
+      thumb.src = store.assetUrl(path);
+      thumb.addEventListener('error', () => { thumb.src = './flower.svg'; }, { once: true });
+      select.append(thumb, node('span', '', index === 0 ? 'Kapak fotoğrafı' : label));
+      const actions = node('div', 'product-image-actions');
+      for (const [action, text, glyph, disabled] of [
+        ['cover', 'Kapak yap', 'star', index === 0],
+        ['up', 'Yukarı taşı', 'arrow-up', index === 0],
+        ['down', 'Aşağı taşı', 'arrow-down', index === selectedImages.length - 1],
+        ['remove', 'Kaldır', 'trash-2', false],
+      ]) {
+        const button = node('button', `icon-button image-${action}`);
+        button.type = 'button';
+        button.dataset.imageAction = action;
+        button.title = text;
+        button.setAttribute('aria-label', `${label} · ${text}`);
+        button.disabled = disabled;
+        button.append(icon(glyph));
+        actions.append(button);
+      }
+      row.append(select, actions);
+      list.append(row);
+    });
+    refreshIcons();
+    if (focusIndex !== null) {
+      const row = list.children[focusIndex];
+      const focus = row?.querySelector(`[data-image-action="${focusAction}"]:enabled`) || row?.querySelector('[data-image-action="preview"]') || get('product-image');
+      focus.focus();
+    }
+  }
+
+  function photoStatus(message, error = false) {
+    const status = get('product-photo-status');
+    status.textContent = message;
+    status.classList.toggle('is-error', error);
+  }
+
+  async function addImagePath() {
+    if (get('save-product-button').disabled) return false;
+    const input = get('product-image');
+    const path = store.productPhotoPath(input.value, get('product-id').value, { requireOrigin: true });
+    if (!path) {
+      photoStatus('Mevcut bir assets/ yolu veya bu ürünün yüklenmiş fotoğraf bağlantısını girin.', true);
+      input.focus();
+      return false;
+    }
+    if (selectedImages.some(photo => store.assetUrl(photo) === store.assetUrl(path))) {
+      photoStatus('Bu fotoğraf zaten ekli.', true);
+      return false;
+    }
+    if (selectedImages.length >= store.maxProductPhotos) {
+      photoStatus(`En fazla ${store.maxProductPhotos} fotoğraf ekleyebilirsiniz.`, true);
+      return false;
+    }
+    const version = imageVersion;
+    photoBusy(true);
+    photoStatus('Fotoğraf bağlantısı kontrol ediliyor…');
+    try {
+      const photo = new Image();
+      photo.src = store.assetUrl(path);
+      await photo.decode();
+      if (version !== imageVersion || !get('product-dialog').open) return false;
+      selectedImages.push(path);
+      previewedImage = path;
+      input.value = '';
+      renderImageEditor();
+      photoStatus('Fotoğraf eklendi.');
+      return true;
+    } catch {
+      if (version === imageVersion) {
+        photoStatus('Fotoğraf yüklenemedi. Bağlantıyı veya dosya yolunu kontrol edin.', true);
+      }
+      return false;
+    } finally {
+      if (version === imageVersion) photoBusy(false);
+    }
   }
 
   function editProduct(id = '') {
@@ -927,70 +1079,88 @@
     get('product-sort-order').value = product?.sortOrder ?? '';
     get('product-bestseller-rank').value = product ? rankOf(product) ?? '' : '';
     editorRanking = get('product-bestseller-rank').value;
-    selectedImage = product?.image || '';
-    get('product-image').value = selectedImage.startsWith('data:') ? '' : selectedImage;
-    get('product-image').placeholder = selectedImage.startsWith('data:') ? 'Yüklü fotoğrafı değiştirmek için URL veya yol yazın' : './assets/products/urun.jpg veya https://…';
+    selectedImages = [...store.productPhotos(product)];
+    previewedImage = selectedImages[0] || '';
     get('product-form-error').textContent = '';
-    get('save-product-button').removeAttribute('aria-busy');
-    if (get('product-photo-status')) get('product-photo-status').textContent = '';
-    get('save-product-button').disabled = false;
+    photoStatus(window.FuarLive?.photoNote?.(product?.id) || '');
+    photoBusy(false);
+    get('product-form').querySelector('.product-editor-grid').inert = false;
     const heading = get('product-dialog').querySelector('h2');
     if (heading) heading.textContent = product ? 'Ürünü düzenle' : 'Yeni ürün ekle';
     imageVersion += 1;
     editingSnapshot = product ? JSON.stringify(product) : '';
-    previewImage(selectedImage);
+    renderImageEditor();
     captureDiscountLink();
     updateDiscountPreview();
     openDialog(get('product-dialog'));
     editorState = editorValue();
   }
 
-  async function uploadImage(file) {
-    if (!file) return;
-    const version = ++imageVersion;
-    const error = get('product-form-error');
-    get('save-product-button').disabled = false;
-    error.textContent = '';
-    if (!/^image\/(jpeg|png|webp|gif)$/.test(file.type)) {
-      error.textContent = 'JPG, PNG, WebP veya GIF formatında fotoğraf seçin.';
-      return;
-    }
-    if (file.size > 12 * 1024 * 1024) {
-      error.textContent = 'Lütfen 12 MB veya daha küçük bir fotoğraf seçin.';
-      return;
-    }
-    get('save-product-button').disabled = true;
-    get('save-product-button').setAttribute('aria-busy', 'true');
-    if (get('product-photo-status')) get('product-photo-status').textContent = 'Fotoğraf hazırlanıyor…';
+  async function preparePhoto(file) {
+    if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(file.type)) throw new Error('JPG, PNG, WebP, GIF veya AVIF formatında fotoğraf seçin.');
+    if (file.size > 12 * 1024 * 1024) throw new Error('Fotoğraf 12 MB sınırını aşıyor.');
+    const objectUrl = URL.createObjectURL(file);
+    const photo = new Image();
     try {
-      const encoded = await new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('Fotoğraf okunamadı. Lütfen yeniden seçin.'));
-        reader.readAsDataURL(file);
-      });
-      const photo = new Image();
-      photo.src = encoded;
-      await photo.decode();
+      photo.src = objectUrl;
+      try { await photo.decode(); }
+      catch { throw new Error('Fotoğraf okunamadı. Başka bir dosya deneyin.'); }
       if (!photo.naturalWidth || !photo.naturalHeight || photo.naturalWidth * photo.naturalHeight > 40_000_000) throw new Error('Fotoğraf en fazla 40 megapiksel olabilir. Daha küçük bir kopyasını seçin.');
       const scale = Math.min(1, 1200 / Math.max(photo.naturalWidth, photo.naturalHeight));
       const canvas = document.createElement('canvas');
       canvas.width = Math.max(1, Math.round(photo.naturalWidth * scale));
       canvas.height = Math.max(1, Math.round(photo.naturalHeight * scale));
       canvas.getContext('2d').drawImage(photo, 0, 0, canvas.width, canvas.height);
-      if (version !== imageVersion) return;
-      selectedImage = canvas.toDataURL('image/webp', 0.86);
-      get('product-image').value = '';
-      get('product-image').placeholder = `${file.name} yüklendi. Değiştirmek için başka URL yazabilirsiniz.`;
-      previewImage(selectedImage);
-    } catch (failure) {
-      if (version === imageVersion) error.textContent = failure.message || 'Fotoğraf yüklenemedi.';
-    } finally {
-      if (version === imageVersion) {
-        get('save-product-button').disabled = false;
-        get('save-product-button').removeAttribute('aria-busy');
-        if (get('product-photo-status')) get('product-photo-status').textContent = error.textContent ? '' : 'Fotoğraf hazır. Ürünü kaydederek taslağa ekleyin.';
+      const encoded = canvas.toDataURL('image/webp', 0.86);
+      if (!encoded.startsWith('data:image/webp;base64,')) throw new Error('Fotoğraf WebP olarak hazırlanamadı.');
+      return encoded;
+    } finally { URL.revokeObjectURL(objectUrl); }
+  }
+
+  function photoBusy(busy) {
+    const save = get('save-product-button');
+    save.disabled = busy;
+    if (busy) save.setAttribute('aria-busy', 'true');
+    else save.removeAttribute('aria-busy');
+    get('product-file').disabled = busy;
+    get('add-image-button').disabled = busy;
+    get('product-image').readOnly = busy;
+  }
+
+  async function addPhotoFiles(files) {
+    if (!files.length || get('save-product-button').disabled) return;
+    const version = imageVersion;
+    const added = [];
+    const errors = [];
+    const hadPhotos = selectedImages.length > 0;
+    photoBusy(true);
+    photoStatus('Fotoğraflar hazırlanıyor…');
+    try {
+      for (const file of files) {
+        if (selectedImages.length >= store.maxProductPhotos) {
+          errors.push(`En fazla ${store.maxProductPhotos} fotoğraf ekleyebilirsiniz.`);
+          break;
+        }
+        try {
+          const photo = await preparePhoto(file);
+          if (version !== imageVersion || !get('product-dialog').open) return;
+          if (selectedImages.includes(photo)) errors.push(`${file.name} zaten ekli.`);
+          else {
+            selectedImages.push(photo);
+            added.push(photo);
+          }
+        } catch (error) {
+          if (version !== imageVersion || !get('product-dialog').open) return;
+          errors.push(`${file.name} · ${error.message}`);
+        }
       }
+      // Ürünün zaten fotoğrafı varsa yenileri sona eklenir; kapak ve önizleme değişmez. İlk fotoğraf ise otomatik kapak olur.
+      if (added.length && !hadPhotos) previewedImage = added[0];
+      renderImageEditor();
+      const addedText = added.length ? (hadPhotos ? `${added.length} fotoğraf sona eklendi (${selectedImages.length - added.length + 1}. sıradan); kapak değişmedi. Kapak yapmak için ★ simgesine dokunun.` : `${added.length} fotoğraf eklendi; ilki kapak fotoğrafı.`) : '';
+      photoStatus([addedText, ...errors].filter(Boolean).join(' '), Boolean(errors.length));
+    } finally {
+      if (version === imageVersion) photoBusy(false);
     }
   }
 
@@ -1203,18 +1373,47 @@
     } catch (failure) { notify(failure.message, true); }
   });
 
-  get('product-image').addEventListener('input', (event) => {
-    imageVersion += 1;
-    get('save-product-button').disabled = false;
-    get('save-product-button').removeAttribute('aria-busy');
-    selectedImage = event.target.value.trim();
-    previewImage(selectedImage);
+  get('add-image-button').addEventListener('click', () => void addImagePath());
+  get('product-image').addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    void addImagePath();
   });
-  get('product-file').addEventListener('change', (event) => uploadImage(event.target.files[0]));
+  get('product-file').addEventListener('change', (event) => {
+    const files = Array.from(event.target.files);
+    event.target.value = '';
+    void addPhotoFiles(files);
+  });
   get('product-preview').addEventListener('error', () => {
     get('product-preview').hidden = true;
     get('product-preview-empty').hidden = false;
-    get('product-form-error').textContent = 'Fotoğraf önizlenemedi. Bağlantıyı ve dosya yolunu kontrol edin.';
+    get('product-preview-message').textContent = 'Önizleme yüklenemedi.';
+  });
+  get('product-images').addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-image-action]');
+    if (!button) return;
+    const row = button.closest('li');
+    const index = Array.from(row.parentElement.children).indexOf(row);
+    const photo = selectedImages[index];
+    const action = button.dataset.imageAction;
+    if (action === 'preview') {
+      previewedImage = photo;
+      renderImageEditor(index);
+      return;
+    }
+    selectedImages.splice(index, 1);
+    if (action === 'remove') {
+      const nextIndex = Math.min(index, selectedImages.length - 1);
+      if (previewedImage === photo) previewedImage = selectedImages[nextIndex] || '';
+      renderImageEditor(nextIndex, action);
+      photoStatus('Fotoğraf kaldırıldı.');
+      return;
+    }
+    const nextIndex = action === 'cover' ? 0 : action === 'up' ? index - 1 : index + 1;
+    selectedImages.splice(nextIndex, 0, photo);
+    previewedImage = photo;
+    renderImageEditor(nextIndex, action);
+    photoStatus(nextIndex === 0 ? 'Kapak fotoğrafı güncellendi.' : 'Fotoğraf sırası güncellendi.');
   });
   get('product-discount-enabled').addEventListener('change', () => {
     if (get('product-discount-enabled').checked) {
@@ -1241,10 +1440,11 @@
     event.preventDefault();
     get('product-dropzone').classList.remove('is-dragging');
   });
-  get('product-dropzone').addEventListener('drop', (event) => uploadImage(event.dataTransfer.files[0]));
+  get('product-dropzone').addEventListener('drop', (event) => void addPhotoFiles(Array.from(event.dataTransfer.files)));
 
-  get('product-form').addEventListener('submit', (event) => {
+  get('product-form').addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (get('save-product-button').disabled) return;
     const error = get('product-form-error');
     error.textContent = '';
     const name = get('product-name').value.trim();
@@ -1253,24 +1453,43 @@
       error.textContent = 'Ürün adını ve geçerli bir fiyatı girin.';
       return;
     }
-    if (!store.validateImage(selectedImage)) {
+    if (get('product-image').value.trim() && !await addImagePath()) return;
+    if (!selectedImages.length) {
       error.textContent = 'Bir ürün fotoğrafı seçin veya geçerli bir görsel yolu girin.';
       return;
     }
-    if (/^https?:\/\//i.test(selectedImage) || (!selectedImage.startsWith('data:') && /[?#]/.test(selectedImage))) {
-      error.textContent = 'Yayın için fotoğrafı dosya olarak yükleyin veya assets/ altında mevcut bir dosya yolu girin. Uzak bağlantılar otomatik indirilmez.';
-      return;
-    }
+    const id = get('product-id').value;
+    const version = imageVersion;
+    const fields = get('product-form').querySelector('.product-editor-grid');
+    const live = window.FuarLive;
+    let photos = [...selectedImages];
     try {
+      if (photos.some(photo => photo.startsWith('data:')) && live?.canUploadPhotos(id)) {
+        photoBusy(true);
+        fields.inert = true;
+        photoStatus('Fotoğraflar sunucuya yükleniyor…');
+        const isCurrent = () => version === imageVersion && get('product-dialog').open;
+        for (let index = 0; index < photos.length; index++) {
+          const photo = photos[index];
+          if (photo.startsWith('data:') && !photo.startsWith('data:image/webp;base64,')) {
+            photos[index] = await preparePhoto(await (await fetch(photo)).blob());
+            if (!isCurrent()) return;
+          }
+        }
+        photos = await live.uploadPhotos(id, photos, isCurrent);
+        if (!isCurrent()) return;
+        photoStatus('');
+      }
       const next = store.read();
-      const id = get('product-id').value;
       const old = next.products.find((product) => product.id === id);
       if (id && JSON.stringify(old) !== editingSnapshot) {
         error.textContent = 'Bu ürün başka bir sekmede değiştirildi. Pencereyi kapatıp ürünü yeniden açın.';
         return;
       }
       const category = get('product-category').value;
-      const imageChanged = old?.image !== selectedImage;
+      const previousPhotos = store.productPhotos(old);
+      const imageChanged = previousPhotos[0] !== photos[0];
+      const galleryChanged = JSON.stringify(previousPhotos) !== JSON.stringify(photos);
       if (old?.active && !get('product-active').checked && protectedIds.has(old.id)) throw new Error('Bu ürün bir fuar paketinde kullanılıyor. Önce paket içeriği düzenlenmeli.');
       const rankText = get('product-bestseller-rank').value;
       const orderText = get('product-sort-order').value;
@@ -1294,7 +1513,8 @@
         category,
         price,
         discount: get('product-discount-enabled').checked ? editorDiscount() : null,
-        image: selectedImage,
+        image: photos[0],
+        ...(galleryChanged ? { images: photos } : {}),
         alt: imageChanged || old?.name !== name ? name : old?.alt || name,
         label: old?.category === category ? old.label : '',
         badge: rankText ? 'best-seller' : rankingChanged && selectedBadge === 'best-seller' ? '' : selectedBadge,
@@ -1313,7 +1533,16 @@
       commit(next, `${name} ${old ? 'güncellendi.' : 'eklendi.'}`);
       editorState = '';
       closeDialog(get('product-dialog'));
-    } catch (failure) { error.textContent = failure.message; }
+    } catch (failure) {
+      if (version !== imageVersion) return;
+      photoStatus('');
+      error.textContent = failure.message;
+    } finally {
+      if (version === imageVersion) {
+        fields.inert = false;
+        photoBusy(false);
+      }
+    }
   });
 
   get('categories-form').addEventListener('submit', (event) => {
@@ -1448,6 +1677,7 @@
     notify('Katalog başka bir sekmede güncellendi.');
   });
 
+  archiveStaleDraft();
   setTheme(preference(themeKey, 'light') === 'dark');
   try {
     const filters = JSON.parse(preference(filterKey, '{}'));

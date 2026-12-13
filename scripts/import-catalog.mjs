@@ -39,12 +39,14 @@ try {
   if (JSON.stringify(catalog.settings) !== JSON.stringify(previous.settings)
     || JSON.stringify(catalog.categories) !== JSON.stringify(previous.categories)) throw new Error('Bu aşamada iletişim/KDV/duyuru/bölge ve kategori tanımları değiştirilemez.');
   const images = [];
-  for (const product of catalog.products) {
-    if (!product.image.startsWith('data:')) {
-      product.image = localImagePath(product.image);
-      continue;
-    }
-    const encoded = product.image.slice(product.image.indexOf(',') + 1);
+  const prepared = new Map();
+  const preparePhoto = async (photo, product) => {
+    const local = localImagePath(photo);
+    if (local) return local;
+    if (!photo.startsWith('data:')) return photo; // validateCatalog yönetilen depolama URL'sini doğruladı.
+    const key = `${product.id}:${sourceSha256(photo)}`;
+    if (prepared.has(key)) return prepared.get(key);
+    const encoded = photo.slice(photo.indexOf(',') + 1);
     const decoded = Buffer.from(encoded, 'base64');
     if (decoded.length > 12 * 1024 * 1024 || !decoded.length || decoded.toString('base64') !== encoded) throw new Error(`${product.name}: fotoğraf verisi geçersiz veya 12 MB sınırını aşıyor.`);
     const image = sharp(decoded, { limitInputPixels: 40_000_000, animated: false });
@@ -54,8 +56,16 @@ try {
     const relative = `assets/products/${product.id}-${sourceSha256(bytes).slice(0, 16)}.webp`;
     const target = inside(relative);
     if (fs.existsSync(target) && !fs.readFileSync(target).equals(bytes)) throw new Error('Görsel dosyası çakışıyor.');
-    product.image = relative;
-    images.push({ path: relative, bytes, existed: fs.existsSync(target) });
+    prepared.set(key, relative);
+    if (!images.some((entry) => entry.path === relative)) images.push({ path: relative, bytes, existed: fs.existsSync(target) });
+    return relative;
+  };
+  for (const product of catalog.products) {
+    product.image = await preparePhoto(product.image, product);
+    if (product.images) {
+      const gallery = await Promise.all(product.images.map((photo) => preparePhoto(photo, product)));
+      product.images = [...new Set(gallery)];
+    }
   }
   validateCatalog(catalog, { previous, packages, allowEmbedded: false });
   const output = serializeCatalog(catalog);

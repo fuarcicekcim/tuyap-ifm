@@ -3,8 +3,9 @@ let initialized = false;
 export function initMobileMenu() {
   const dialog = document.querySelector('[data-mobile-menu]');
   const panel = dialog?.querySelector('[data-menu-panel]');
+  const closeButton = dialog?.querySelector('[data-menu-close]');
   const toggles = [...document.querySelectorAll('[data-menu-open]')];
-  if (initialized || !dialog || !panel || !toggles.length || typeof dialog.showModal !== 'function') return;
+  if (initialized || !dialog || !panel || !closeButton || !toggles.length || typeof dialog.showModal !== 'function') return;
   initialized = true;
 
   const html = document.documentElement;
@@ -21,6 +22,13 @@ export function initMobileMenu() {
   const resumeScroll = () => {
     if (!['menu-locked', 'drawer-locked', 'intro-on', 'intro-leaving'].some((name) => html.classList.contains(name))) window.__lenis?.start();
   };
+
+  function alignCloseButton() {
+    if (!dialog.open || !opener?.isConnected) return;
+    const { left, top } = opener.getBoundingClientRect();
+    dialog.style.setProperty('--menu-button-x', `${left}px`);
+    dialog.style.setProperty('--menu-button-y', `${top}px`);
+  }
 
   function cancelPending() {
     cancelAnimationFrame(openFrame);
@@ -72,6 +80,7 @@ export function initMobileMenu() {
     expanded(true);
     html.classList.add('menu-locked');
     window.__lenis?.stop();
+    alignCloseButton();
     // Kapalı panelin ilk konumu hesaplanır; sonraki karedeki sınıf geçişi animasyonu başlatır.
     panel.getBoundingClientRect();
     openFrame = requestAnimationFrame(() => {
@@ -89,7 +98,7 @@ export function initMobileMenu() {
   dialog.addEventListener('cancel', (event) => { event.preventDefault(); closeMenu(); });
   dialog.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const focusables = [...panel.querySelectorAll('a[href], button:not([disabled]), [tabindex="0"]')]
+    const focusables = [closeButton, ...panel.querySelectorAll('a[href], button:not([disabled]), [tabindex="0"]')]
       .filter((el) => el.getClientRects().length);
     const first = focusables[0];
     const last = focusables.at(-1);
@@ -108,6 +117,7 @@ export function initMobileMenu() {
   });
   mobile.addEventListener('change', () => { if (!mobile.matches) closeMenu({ immediate: true, restoreFocus: false }); });
   reduced.addEventListener('change', () => { if (reduced.matches && state === 'closing') finishClose(); });
+  window.addEventListener('resize', alignCloseButton);
   window.addEventListener('pagehide', () => closeMenu({ immediate: true, restoreFocus: false }));
   expanded(false);
 }

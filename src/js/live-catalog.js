@@ -1,4 +1,4 @@
-// Canlı katalog katmanı: panelden (telefon dahil) yapılan fiyat, stok, aç/kapat, sıralama, rozet ve indirim
+// Canlı katalog katmanı: panelden (telefon dahil) yapılan fiyat, stok, sıralama, rozet, indirim ve fotoğraf
 // değişiklikleri Plesk'e yükleme gerektirmeden sayfalara yansır.
 //
 // Çalışma: sayfa her zaman statik HTML + statik katalogla açılır (ilk boyama, SEO ve hata durumunda yedek).
@@ -8,10 +8,11 @@
 // Yapılandırma sayfaya yalnız VITE_LIVE_CATALOG_ENABLED=true ile derlenirse yazılır; yoksa bu modül hiçbir şey yapmaz.
 import { syncPrices } from './prices.js';
 import { refreshCatalogView } from './catalog.js';
+import { updateProductGallery } from './product-gallery.js';
 import { bindAwardBadge } from './award-badge.js';
 import { awardBadge } from '../shared/award-badge.js';
 import { homeProductOrder, stockLast, categoryDisplayOrder, VIP_MIN_PRICE } from '../shared/product-order.js';
-import { LIVE_SELECT, parseRows, applyRow, isAvailable, stateSignature, orderSignature } from './live-rules.js';
+import { LIVE_SELECT, LIVE_PHOTO_SELECT, isMissingPhotoColumn, parseRows, applyRow, isAvailable, stateSignature, orderSignature } from './live-rules.js';
 
 const TIMEOUT_MS = 6000;   // Yavaş bağlantıda sayfa statik haliyle kalır.
 const STALE_MS = 90_000;   // Sekmeye dönüşte bundan eskiyse yeniden okunur.
@@ -36,6 +37,7 @@ export function initLiveCatalog(products) {
   const base = new Map([...products].map(([id, product]) => [id, structuredClone(product)]));
   const applied = new Map([...products].map(([id, product]) => [id, stateSignature(product)]));
   const orderApplied = new Map([...products].map(([id, product]) => [id, orderSignature(product)]));
+  const originalCovers = new WeakMap();
   const css = (id) => CSS.escape(id);
 
   // ---- DOM güncellemeleri ----
@@ -72,6 +74,26 @@ export function initLiveCatalog(products) {
     if (node.classList.contains('award-badge')) bindAwardBadge(node);
   }
 
+  function syncCover(image, product) {
+    if (!image) return;
+    if (product.image === base.get(product.id).image) {
+      const original = originalCovers.get(image);
+      if (original) {
+        if (original.srcset) image.setAttribute('srcset', original.srcset);
+        image.setAttribute('src', original.src);
+        image.alt = original.alt;
+        originalCovers.delete(image);
+      }
+      return;
+    }
+    if (!originalCovers.has(image)) {
+      originalCovers.set(image, { src: image.getAttribute('src'), srcset: image.getAttribute('srcset'), alt: image.alt });
+    }
+    image.removeAttribute('srcset');
+    if (image.getAttribute('src') !== product.image) image.setAttribute('src', product.image);
+    if (image.alt) image.alt = product.image === product.baseImage ? product.alt : product.name;
+  }
+
   function renderProduct(id) {
     const product = products.get(id);
     const available = isAvailable(product);
@@ -87,12 +109,18 @@ export function initLiveCatalog(products) {
         if (best) el.dataset.best = String(product.bestsellerRank ?? 50); else delete el.dataset.best;
         // Süzgeçli ızgarada görünürlüğü catalog.js yönetir; statik (kategori) ızgarada burada gizlenir.
         if (el.closest('[data-grid="static"]')) el.hidden = inactive;
-        setBadge(el.querySelector('.card__media'), product, true);
+        const media = el.querySelector('.card__media');
+        syncCover(media?.querySelector('img'), product);
+        setBadge(media, product, true);
       } else if (el.classList.contains('mini')) {
         el.hidden = inactive;
-        setBadge(el.querySelector('.mini__media'), product, false);
+        const media = el.querySelector('.mini__media');
+        syncCover(media?.querySelector('img'), product);
+        setBadge(media, product, false);
       }
     }
+    for (const image of document.querySelectorAll(`img[data-cover-product="${css(id)}"]`)) syncCover(image, product);
+    updateProductGallery(product);
 
     for (const button of document.querySelectorAll(`[data-add="${css(id)}"]`)) {
       button.hidden = !available;
@@ -143,7 +171,7 @@ export function initLiveCatalog(products) {
   // ---- Veri uygulama ----
 
   function applyRows(list) {
-    const rows = parseRows(list, pricing);
+    const rows = parseRows(list, pricing, config.url);
     const changed = [];
     let orderChanged = false;
     for (const [id, product] of products) {
@@ -169,19 +197,31 @@ export function initLiveCatalog(products) {
 
   let lastFetch = 0;
   let busy = false;
+  let photoColumn = true;
+
+  async function readRows(signal) {
+    const columns = photoColumn ? LIVE_PHOTO_SELECT : LIVE_SELECT;
+    const response = await fetch(`${config.url}/rest/v1/fc_live_products?select=${columns}`, {
+      headers: { apikey: config.key, Accept: 'application/json' },
+      cache: 'no-store',
+      signal,
+    });
+    if (response.ok) return response.json();
+    const error = await response.json().catch(() => null);
+    if (photoColumn && isMissingPhotoColumn(error)) {
+      photoColumn = false;
+      return readRows(signal);
+    }
+    throw new Error(`HTTP ${response.status}`);
+  }
+
   async function load() {
     if (busy) return;
     busy = true;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     try {
-      const response = await fetch(`${config.url}/rest/v1/fc_live_products?select=${LIVE_SELECT}`, {
-        headers: { apikey: config.key, Accept: 'application/json' },
-        cache: 'no-store',
-        signal: controller.signal,
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const list = await response.json();
+      const list = await readRows(controller.signal);
       if (!Array.isArray(list)) throw new Error('Beklenmeyen yanıt');
       lastFetch = Date.now();
       applyRows(list);

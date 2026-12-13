@@ -11,16 +11,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=Playfair+Display:wght@500;600&amp;display=swap" rel="stylesheet">
   <script src="assets/vendor/lucide.min.js" defer></script>
-  <link rel="stylesheet" href="admin.css?v=7">
+  <link rel="stylesheet" href="admin.css?v=9">
   <script src="admin-config.js" defer></script>
   <script src="supabase-config.js" defer></script>
   <script src="assets/vendor/supabase.js" defer></script>
   <script src="admin-auth.js" defer></script>
   <script src="products-data.js" defer></script>
   <script src="catalog-pricing.js" defer></script>
-  <script src="catalog-store.js" defer></script>
-  <script src="admin.js" defer></script>
-  <script type="module" src="admin-live.js?v=4"></script>
+  <script src="catalog-store.js?v=3" defer></script>
+  <script src="admin.js?v=3" defer></script>
+  <script type="module" src="admin-live.js?v=5"></script>
 </head>
 <body>
   <section class="lock-screen" id="lock-screen" aria-labelledby="login-title">
@@ -208,17 +208,35 @@
       <div class="dialog-heading"><div><span class="dialog-eyebrow">ÜRÜN KATALOĞU</span><h2 id="product-dialog-title">Yeni ürün ekle</h2><p>Fotoğraf, fiyat ve vitrin görünümü.</p></div><button class="icon-button" type="button" data-close-dialog="product-dialog" aria-label="Ürün penceresini kapat"><i data-lucide="x" aria-hidden="true"></i></button></div>
       <input id="product-id" type="hidden">
       <div class="product-editor-grid">
-        <div class="image-editor">
-          <div class="product-image-preview"><img id="product-preview" alt="Ürün fotoğrafı önizlemesi" hidden><div class="preview-placeholder" id="product-preview-empty"><i data-lucide="image" aria-hidden="true"></i><span>Ürün fotoğrafı</span></div></div>
-          <section class="product-price-preview" aria-labelledby="product-price-preview-title"><p id="product-price-preview-title">Vitrin fiyatı önizlemesi</p><div id="product-price-preview" aria-live="polite"></div></section>
-          <label class="product-dropzone" id="product-dropzone" for="product-file"><i data-lucide="upload-cloud" aria-hidden="true"></i><strong>Fotoğraf seçin veya sürükleyin</strong><span>JPG, PNG, WebP veya GIF · en fazla 12 MB</span><input class="visually-hidden" id="product-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+        <div class="image-editor" role="group" aria-labelledby="image-editor-title">
+          <h3 id="image-editor-title">Ürün fotoğrafları</h3>
+          <div class="product-image-preview">
+            <img id="product-preview" alt="Ürün fotoğrafı önizlemesi" hidden>
+            <div class="preview-placeholder" id="product-preview-empty"><i data-lucide="image" aria-hidden="true"></i><span id="product-preview-message">Fotoğraf önizlemesi</span></div>
+          </div>
+          <p class="preview-caption" id="product-preview-caption" aria-live="polite"></p>
+          <div class="image-gallery-editor" id="product-gallery-editor" hidden>
+            <p>İlk fotoğraf vitrin kapağıdır. En fazla 12 fotoğraf ekleyebilirsiniz. Kart üzerine fareyle gelince fotoğraflar bu sırayla görünür.</p>
+            <ol class="product-image-list" id="product-images" aria-label="Fotoğrafların sırası"></ol>
+          </div>
+          <label class="product-dropzone" id="product-dropzone" for="product-file">
+            <i data-lucide="upload-cloud" aria-hidden="true"></i><strong>Fotoğrafları seçin veya sürükleyin</strong><span>JPG, PNG, WebP, GIF veya AVIF · fotoğraf başına en fazla 12 MB</span>
+            <input class="visually-hidden" id="product-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple>
+          </label>
           <p class="photo-status" id="product-photo-status" role="status" aria-live="polite"></p>
-          <label class="form-field image-url-field"><span>Görsel bağlantısı veya dosya yolu</span><input id="product-image" type="text" placeholder="assets/products/orkide.jpg" autocomplete="off"><small>Fotoğraf bu tarayıcıya kaydedilir ve dışa aktarılan veriye eklenir.</small></label>
+          <div class="form-field image-url-field">
+            <label for="product-image">Görsel bağlantısı veya dosya yolu</label>
+            <div class="image-url-controls">
+              <input id="product-image" type="text" placeholder="assets/products/orkide.webp" autocomplete="off">
+              <button class="admin-button admin-button--quiet" id="add-image-button" type="button">Ekle</button>
+            </div>
+          </div>
         </div>
         <div class="product-editor-fields">
           <label class="form-field"><span>Ürün adı</span><input id="product-name" type="text" maxlength="100" required placeholder="Çift Dallı Beyaz Orkide" autocomplete="off"></label>
           <label class="form-field"><span>Kategori</span><select id="product-category" required></select></label>
           <label class="form-field"><span>Normal fiyat (₺)</span><input id="product-price" type="number" min="0" max="9999999" step="0.01" inputmode="decimal" required placeholder="1500"><small>Normal ürün fiyatı. İndirim uyguladığınızda da bu tutar korunur.</small></label>
+          <section class="product-price-preview" aria-labelledby="product-price-preview-title"><p id="product-price-preview-title">Vitrin fiyatı önizlemesi</p><div id="product-price-preview" aria-live="polite"></div></section>
           <section class="product-discount" aria-labelledby="product-discount-title">
             <label class="discount-toggle"><input id="product-discount-enabled" type="checkbox" aria-controls="product-discount-fields" aria-expanded="false"><span><strong id="product-discount-title">İndirim uygula</strong><small>Fiyatı ve geçerli olduğu tarihleri belirleyin.</small></span></label>
             <fieldset id="product-discount-fields" class="discount-fields" disabled hidden>

@@ -37,7 +37,7 @@ function header(overHero) {
 </div>
 <header class="header${overHero ? ' header--over-hero' : ''}">
   <div class="wrap">
-    <button class="menu-toggle" type="button" data-menu-open aria-label="Menüyü aç" aria-expanded="false" aria-controls="mobile-navigation">${icon('menu', 'icon menu-glyph')}<span class="menu-toggle__label">Menü</span></button>
+    <button class="menu-toggle" type="button" data-menu-open aria-label="Menüyü aç" aria-expanded="false" aria-controls="mobile-navigation">${icon('menu', 'icon menu-glyph')}</button>
     <a class="brand" href="/" aria-label="${esc(SITE.name)} ana sayfa">
       <img class="brand__logo" ${logo} alt="${esc(SITE.name)}" decoding="async" fetchpriority="high">
       ${overHero ? `<img class="brand__logo brand__logo--light" ${logo} alt="" aria-hidden="true" decoding="async">` : ''}
@@ -55,10 +55,10 @@ function header(overHero) {
 function mobileMenu() {
   return `
 <dialog class="mobile-menu" id="mobile-navigation" data-mobile-menu aria-labelledby="mobile-menu-title">
+  <button class="mobile-menu__close" type="button" data-menu-close aria-label="Menüyü kapat" autofocus>${icon('menu', 'icon menu-glyph')}</button>
   <div class="mobile-menu__panel" data-menu-panel data-lenis-prevent>
     <div class="mobile-menu__head">
       <img class="mobile-menu__logo" src="/assets/brand/logo-yatay-360.webp" width="720" height="240" alt="${esc(SITE.name)}" decoding="async">
-      <button class="mobile-menu__close" type="button" data-menu-close aria-label="Menüyü kapat" autofocus>${icon('menu', 'icon menu-glyph')}</button>
     </div>
     <p class="mobile-menu__eyebrow" id="mobile-menu-title">Menü</p>
     <nav class="mobile-menu__nav" aria-label="Mobil ana menü">
@@ -267,8 +267,9 @@ export function setCatalogData(products, cartDiscount = null) {
   cartDiscountJson = cartDiscount ? JSON.stringify(cartDiscount).replace(/</g, '\\u003c') : '';
   // Sıralama alanları (sortOrder, bestsellerRank, badgeId) canlı katalog katmanının sayfadaki sırayı derlemedekiyle
   // aynı kuralla yeniden hesaplaması içindir (src/shared/product-order.js). bestsellerRank anahtarının varlığı anlamlıdır.
-  catalogJson = JSON.stringify(products.map(({ id, name, price, basePrice, discount, image, page, category, categoryName, inStock, badgeId, sortOrder, bestsellerRank }) => ({
-    id, name, price, image, ...(page ? { page } : {}), category, cat: categoryName, ...(inStock === false ? { inStock: false } : {}), ...(discount ? { basePrice, discount } : {}),
+  catalogJson = JSON.stringify(products.map(({ id, name, price, basePrice, discount, image, images, baseImage, alt, page, category, categoryName, inStock, badgeId, sortOrder, bestsellerRank }) => ({
+    id, name, price, image, images, baseImage, alt,
+    ...(page ? { page } : {}), category, cat: categoryName, ...(inStock === false ? { inStock: false } : {}), ...(discount ? { basePrice, discount } : {}),
     ...(badgeId ? { badgeId } : {}),
     ...(sortOrder !== undefined ? { sortOrder } : {}),
     ...(bestsellerRank !== undefined ? { bestsellerRank } : {}),
@@ -354,7 +355,7 @@ ${googleTagHead()}
 <meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(description)}">
 <meta property="og:url" content="${canonical}">
-<meta property="og:image" content="${SITE.url}${ogImage}">
+<meta property="og:image" content="${esc(new URL(ogImage, SITE.url).href)}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/assets/brand/crest-80.webp" type="image/webp">
 <link rel="apple-touch-icon" href="/assets/brand/apple-touch-icon.png">
