@@ -94,7 +94,7 @@ export const POSTS = [
     slug: 'ifm-istanbul-fuar-merkezine-cicek-gonderme-rehberi',
     title: 'İFM (İstanbul Fuar Merkezi)’ne Çiçek Gönderme Rehberi',
     metaTitle: 'İstanbul Fuar Merkezi’ne (İFM) Çiçek Gönderme | Fuar Çiçekçim',
-    description: 'Yeşilköy’deki İstanbul Fuar Merkezi fuarlarına orkide, çelenk ve stant çiçeği göndermek için gerekenler: stant kodu, teslim zamanı, İngilizce şerit, otel teslimatı.',
+    description: 'Yeşilköy’deki İstanbul Fuar Merkezi’ne orkide, çelenk ve stant çiçeği göndermek için gerekenler: stant kodu, teslim zamanı, İngilizce şerit, otel.',
     published: '2026-11-06',
     minutes: 4,
     html: () => `

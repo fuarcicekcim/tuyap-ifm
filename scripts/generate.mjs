@@ -19,6 +19,7 @@ import { POSTS, blogPost, blogIndex } from './pages/blog.mjs';
 import { teklif } from './pages/teklif.mjs';
 import { paketler } from './pages/paketler.mjs';
 import { yorum } from './pages/yorum.mjs';
+import { llmsTxt } from './lib/llms.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, '.build');
@@ -267,6 +268,7 @@ for (const p of catalog.allProducts) pages[p.page.slice(1)] = productPage(p, cat
 for (const [rel, html] of Object.entries(pages)) write(rel, html);
 fs.writeFileSync(path.join(PUB, 'sitemap.xml'), sitemap(Object.keys(pages)));
 fs.writeFileSync(path.join(PUB, 'robots.txt'), robots());
+fs.writeFileSync(path.join(PUB, 'llms.txt'), llmsTxt(pages, TODAY));
 fs.writeFileSync(path.join(PUB, '.htaccess'), htaccess());
 if (sourceSha256(fs.readFileSync(path.join(ROOT, 'products-data.js'))) !== catalog.sourceSha256) throw new Error('Katalog derleme sırasında değişti; tek sürüm üretmek için yeniden derleyin.');
 fs.writeFileSync(path.join(PUB, 'catalog-release.json'), JSON.stringify(releaseManifest(catalog.source, catalog.raw), null, 2) + '\n');

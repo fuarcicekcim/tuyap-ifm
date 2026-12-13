@@ -264,7 +264,7 @@ export function home(catalog) {
   return page({
     path: '/',
     title: 'Fuar Çiçekçim | TÜYAP ve İFM Fuar Çiçekçisi, Standa Teslim',
-    description: `TÜYAP ve İFM fuar standlarına açılış çelengi, şeritli VIP orkide, stant aranjmanı ve saksı bitkisi. ${DELIVERY.promise}, fotoğraflı onay ve kurumsal e-Fatura.`,
+    description: `TÜYAP ve İFM standlarına açılış çelengi, şeritli VIP orkide, aranjman ve saksı bitkisi. ${DELIVERY.promise}, fotoğraflı onay, kurumsal e-Fatura.`,
     preload: `<link rel="preload" as="image" href="${HERO_MOBILE}.webp" imagesrcset="${HERO_MOBILE_SRCSET}" imagesizes="${HERO_IMAGE_SIZES}" media="${HERO_MOBILE_MEDIA}" fetchpriority="high">`
       + `<link rel="preload" as="image" href="${HERO_DESKTOP}.webp" imagesrcset="${HERO_DESKTOP_SRCSET}" imagesizes="${HERO_IMAGE_SIZES}" media="(min-width: 768px)" fetchpriority="high">`,
     jsonld: schema(),
